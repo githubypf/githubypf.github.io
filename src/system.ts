@@ -34,6 +34,15 @@ export const apps: Application[] = [
     component: defineAsyncComponent(() => import('./apps/Blog.vue')),
   },
   {
+    id: 'photos',
+    title: '图片',
+    icon: 'photos',
+    desktop: true,
+    width: 744,
+    height: 704,
+    component: defineAsyncComponent(() => import('./apps/Photos.vue')),
+  },
+  {
     id: 'news',
     title: '每日新闻',
     icon: 'news',
