@@ -1,0 +1,168 @@
+import { defineAsyncComponent, reactive, ref, watch, type Component } from 'vue'
+export interface Application {
+  id: string
+  title: string
+  icon: string
+  component?: Component
+  url?: string
+  desktop?: boolean
+  dock?: boolean
+  width?: number
+  height?: number
+}
+export const github = 'https://github.com/githubypf'
+export const apps: Application[] = [
+  {
+    id: 'about',
+    title: '关于我',
+    icon: 'mac',
+    desktop: true,
+    dock: true,
+    width: 480,
+    height: 410,
+    component: defineAsyncComponent(() => import('./apps/About.vue')),
+  },
+  {
+    id: 'blog',
+    title: '我的文章',
+    icon: 'folder',
+    desktop: true,
+    dock: true,
+    component: defineAsyncComponent(() => import('./apps/Blog.vue')),
+  },
+  {
+    id: 'tools',
+    title: '工具箱',
+    icon: 'tools',
+    desktop: true,
+    dock: true,
+    component: defineAsyncComponent(() => import('./apps/Tools.vue')),
+  },
+  {
+    id: 'games',
+    title: '游戏中心',
+    icon: 'games',
+    desktop: true,
+    dock: true,
+    component: defineAsyncComponent(() => import('./apps/Games.vue')),
+  },
+  { id: 'github', title: 'GitHub', icon: 'github', desktop: true, url: github },
+  {
+    id: 'note',
+    title: '便签',
+    icon: 'note',
+    dock: true,
+    width: 416,
+    height: 360,
+    component: defineAsyncComponent(() => import('./apps/Note.vue')),
+  },
+  {
+    id: 'terminal',
+    title: '终端',
+    icon: 'terminal',
+    dock: true,
+    width: 600,
+    height: 400,
+    component: defineAsyncComponent(() => import('./apps/Terminal.vue')),
+  },
+  {
+    id: 'settings',
+    title: '系统设置',
+    icon: 'settings',
+    dock: true,
+    width: 470,
+    height: 450,
+    component: defineAsyncComponent(() => import('./apps/Settings.vue')),
+  },
+]
+export const initial = {
+  wall: 0,
+  clock: true,
+  note: true,
+  animation: true,
+  text: 'Hi, 我是 YPF !\n欢迎来到我的像素世界\n今天也要开心呀 ~',
+}
+function readPrefs() {
+  try {
+    return {
+      ...initial,
+      ...JSON.parse(localStorage.getItem('ypf-os-v1') || '{}'),
+    } as typeof initial
+  } catch {
+    return { ...initial }
+  }
+}
+export const prefs = reactive(readPrefs())
+export const localError = ref(false)
+watch(prefs, () => {
+  try {
+    localStorage.setItem('ypf-os-v1', JSON.stringify(prefs))
+    localError.value = false
+  } catch {
+    localError.value = true
+  }
+})
+export const mobile = ref(false)
+export const windows = reactive<
+  Record<
+    string,
+    {
+      x: number
+      y: number
+      w: number
+      h: number
+      z: number
+      max: boolean
+      hidden: boolean
+    }
+  >
+>({})
+let stack = 0
+export function focusApp(id: string) {
+  const win = windows[id]
+  if (win) {
+    win.z = ++stack
+    win.hidden = false
+  }
+}
+export function resize() {
+  mobile.value = innerWidth < 700 || innerHeight < 500
+  if (mobile.value) return
+  for (const win of Object.values(windows)) {
+    win.w = Math.min(win.w, innerWidth - 24)
+    win.h = Math.min(win.h, innerHeight - 60)
+    win.x = Math.max(0, Math.min(win.x, innerWidth - win.w))
+    win.y = Math.max(40, Math.min(win.y, innerHeight - win.h))
+  }
+}
+export function openApp(id: string) {
+  const app = apps.find((a) => a.id === id)
+  if (!app) return
+  if (app.url) {
+    window.open(app.url, '_blank', 'noopener,noreferrer')
+    return
+  }
+  if (!windows[id]) {
+    const w = mobile.value
+        ? app.width || 780
+        : Math.min(app.width || 780, innerWidth - 30),
+      h = mobile.value
+        ? app.height || 560
+        : Math.min(app.height || 560, innerHeight - 154)
+    const offset = (Object.keys(windows).length % 4) * 22
+    windows[id] = {
+      w,
+      h,
+      x: (innerWidth - w) / 2 + offset,
+      y: Math.max(46, (innerHeight - h) / 2 - 25 + offset),
+      max: false,
+      z: 0,
+      hidden: false,
+    }
+    resize()
+  }
+  focusApp(id)
+}
+export function showDesktop() {
+  Object.values(windows).forEach((w) => (w.hidden = true))
+}
