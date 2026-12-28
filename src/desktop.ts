@@ -101,6 +101,7 @@ export function toggle(list: string[], id: string) {
 export function closeApp(id: string) {
   if (
     location.hash === '#/app/' + id ||
+    (id === 'news' && location.hash === '#/app/trending') ||
     (id === 'blog' && location.hash.startsWith('#/post/'))
   )
     history.replaceState(null, '', location.pathname + location.search)

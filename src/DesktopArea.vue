@@ -239,7 +239,8 @@ const icons = computed<Icon[]>(() => {
   const list: Icon[] = [
     ...apps.filter(
       (a) =>
-        (a.desktop || (mobile.value && a.id === 'note')) &&
+        (a.desktop ||
+          (mobile.value && a.id === 'note' && !desk.pinned.includes('note'))) &&
         !desk.hidden.includes(a.id),
     ),
     ...desk.folders,
@@ -419,11 +420,7 @@ function activate(e: MouseEvent, item: Icon) {
     </button>
   </nav>
   <div class="selection" v-if="box" :style="box"></div>
-  <dialog
-    ref="dialog"
-    @close="clearDialog"
-    @click.self="dialog?.close()"
-  >
+  <dialog ref="dialog" @close="clearDialog" @click.self="dialog?.close()">
     <div class="panel">
       <button class="quit" aria-label="关闭对话框" @click="dialog?.close()">
         <X :size="19" />
@@ -589,5 +586,18 @@ h2 {
 .folder-row + .btn,
 .panel > .btn {
   margin-top: 12px;
+}
+@media (max-width: 699px) and (min-height: 500px) {
+  .shortcuts {
+    top: 29%;
+    max-height: 53%;
+    row-gap: clamp(0px, 1.3vh, 12px);
+  }
+  .shortcuts button {
+    padding: 4px 0;
+  }
+  .shortcuts .pixel {
+    width: min(7.5vh, var(--px));
+  }
 }
 </style>

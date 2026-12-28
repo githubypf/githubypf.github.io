@@ -3,6 +3,7 @@ import { prefs, initial, localError } from '../system'
 import { picture, upload, removePicture } from '../wallpaper'
 import { desk, resetLayout } from '../desktop'
 const options = {
+  pet: '桌面宠物',
   clock: '桌面时钟',
   note: '桌面便签（电脑端）',
   animation: '窗口和图标动效',

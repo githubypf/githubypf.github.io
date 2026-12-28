@@ -11,6 +11,9 @@ export interface Application {
   height?: number
 }
 export const github = 'https://github.com/githubypf'
+export const newsTab = ref<'daily' | 'trending'>(
+  location.hash === '#/app/trending' ? 'trending' : 'daily',
+)
 export const apps: Application[] = [
   {
     id: 'about',
@@ -57,6 +60,33 @@ export const apps: Application[] = [
   },
   { id: 'github', title: 'GitHub', icon: 'github', desktop: true, url: github },
   {
+    id: 'plan',
+    title: '待接入',
+    icon: 'plan',
+    desktop: true,
+    width: 555,
+    height: 610,
+    component: defineAsyncComponent(() => import('./apps/Plan.vue')),
+  },
+  {
+    id: 'music',
+    title: '音乐播放器',
+    icon: 'music',
+    desktop: true,
+    width: 412,
+    height: 538,
+    component: defineAsyncComponent(() => import('./apps/Player.vue')),
+  },
+  {
+    id: 'studio',
+    title: '像素工坊',
+    icon: 'studio',
+    desktop: true,
+    width: 740,
+    height: 630,
+    component: defineAsyncComponent(() => import('./apps/Studio.vue')),
+  },
+  {
     id: 'note',
     title: '便签',
     icon: 'note',
@@ -86,7 +116,15 @@ export const apps: Application[] = [
 ]
 export const initial = {
   wall: 0,
-  bounds: {} as Partial<Record<string, { x: number; y: number; w: number; h: number }>>,
+  pet: true,
+  petName: '橘子',
+  petX: -1,
+  petY: -1,
+  fish: 0,
+  coat: 0,
+  bounds: {} as Partial<
+    Record<string, { x: number; y: number; w: number; h: number }>
+  >,
   clock: true,
   note: true,
   animation: true,

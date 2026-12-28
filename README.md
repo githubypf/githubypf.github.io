@@ -11,6 +11,22 @@ Vue 3、TypeScript 和 Vite 构建的像素风个人桌面。所有应用都在�
 - 点击大时钟切换 12 / 24 小时制。拖动便签上边缘可移动，点击爱心换色。在便签应用内能管理所有便签。
 - 在设置中上传本地壁纸。图片保存在 IndexedDB，布局、便签和文章收藏保存在 localStorage。数据仅在同一浏览器的同一站点下可用，清理站点数据会清除这些内容。
 
+## 桌面扩展
+
+- [待接入](https://githubypf.github.io/#/app/plan) 提供清单、项目链接和已接入功能入口。维护 `src/apps/Plan.vue` 中的 pending 和 done 即可更新进度。
+- 在桌面拖动小猫，点击抚摸、双击互动、右键或长按喂食、改名、换毛色。隐藏后可在设置中重新显示。
+- [音乐播放器](https://githubypf.github.io/#/app/music) 在独立的本地页面内加载 Webamp，选择自己的音频文件即可播放。最小化后可继续播放，关闭或刷新后需要重新选择文件。
+- [像素工坊](https://githubypf.github.io/#/app/studio) 支持 PNG、JPEG 和 WebP。本机处理，最长边 1920 像素，转换结果可下载或覆盖当前自定义壁纸。
+- [GitHub 热榜](https://githubypf.github.io/#/app/trending) 使用 [GitHubTrendingRSS](https://github.com/mshibanami/GitHubTrendingRSS) 的公开订阅。榜单更新取决于上游，热榜收藏只保存在当前浏览器。
+
+### 开源许可
+
+以下组件使用 MIT 许可，声明随站点发布在 `public/licenses/`。
+
+- [PixelPets](https://github.com/JOhnsonKC201/pixelpets/blob/59571d4e8b66c726941c31640c2d752181f3c628/site/cat-sprite.js) 的猫咪网格和毛色模块，改为 ES 模块导出，本项目另写交互和动画。见 pet.txt。
+- [Pixelit](https://github.com/giventofly/pixelit/blob/e19053e01ea07247cd2a3aa797572b7277f60f43/dist/pixelit.js) 的调色板转换，添加 ES 模块导出。见 pixelit.txt。
+- [Webamp](https://github.com/captbaritone/webamp) 通过 npm 引入，独立构建入口为 player.html。见 webamp.txt。
+
 ## 游戏中心
 
 [打开游戏中心](https://githubypf.github.io/#/app/games)。打地鼠每局 30 秒，切换窗口自动暂停，最高分仅保存在当前浏览器。井字棋支持人机和同屏双人。像素找色共 12 关，每轮有三颗心。点亮星灯共 9 关，提示会标出下一步可以点的格子。此外还可以玩像素贪吃蛇和记忆翻牌。

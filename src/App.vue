@@ -14,6 +14,7 @@ import {
 } from 'lucide-vue-next'
 import {
   apps,
+  newsTab,
   windows,
   focusApp,
   openApp,
@@ -24,6 +25,7 @@ import {
 } from './system'
 import ContextMenu from './ContextMenu.vue'
 import DesktopArea from './DesktopArea.vue'
+import Pet from './Pet.vue'
 import Stickies from './Stickies.vue'
 import { appMenu, closeApp, dock, desk } from './desktop'
 import { picture } from './wallpaper'
@@ -120,6 +122,12 @@ function keydown(e: KeyboardEvent) {
   }
 }
 function followLink() {
+  if (location.hash === '#/app/news') newsTab.value = 'daily'
+  if (location.hash === '#/app/trending') {
+    newsTab.value = 'trending'
+    openApp('news')
+    return
+  }
   if (location.hash.startsWith('#/app/')) {
     const app = apps.find((a) => !a.url && '#/app/' + a.id === location.hash)
     if (app) openApp(app.id)
@@ -265,6 +273,7 @@ function drag(e: PointerEvent, id: string, size = false) {
       <div>{{ date }}</div>
     </div>
     <Stickies />
+    <Pet v-if="prefs.pet" />
     <div v-if="switcher" class="switcher" @pointerdown.self="choose()">
       <div>
         <button
@@ -319,7 +328,12 @@ function drag(e: PointerEvent, id: string, size = false) {
       </div>
       <div class="grip wide" @pointerdown="drag($event, a.id, true)"></div>
     </section>
-    <nav v-if="dock.length" class="dock" aria-label="程序坞">
+    <nav
+      v-if="dock.length"
+      class="dock"
+      :style="{ '--count': dock.length }"
+      aria-label="程序坞"
+    >
       <button
         v-for="a in dock"
         :key="a.id"
@@ -424,5 +438,17 @@ function drag(e: PointerEvent, id: string, size = false) {
   -webkit-touch-callout: none;
   user-select: none;
   -webkit-user-select: none;
+}
+.dock {
+  max-width: 96vw;
+}
+.dock button {
+  min-width: 0;
+  flex-shrink: 1;
+}
+@media (max-width: 699px) {
+  .dock button {
+    width: min(9vw, calc(85vw / var(--count) - 1.5vw), 46px);
+  }
 }
 </style>

@@ -40,6 +40,10 @@ function store(file?: Blob | null) {
 store().catch(() => {
   if (prefs.wall === 3) toast('未能读取本机壁纸')
 })
+export async function setWallpaper(blob: Blob) {
+  await store(blob)
+  prefs.wall = 3
+}
 export async function upload(e: Event) {
   const input = e.target as HTMLInputElement
   const file = input.files?.[0]
@@ -55,8 +59,7 @@ export async function upload(e: Event) {
   try {
     const img = await createImageBitmap(file)
     img.close()
-    await store(file)
-    prefs.wall = 3
+    await setWallpaper(file)
   } catch {
     toast('图片无法读取或保存，请更换图片')
   }
