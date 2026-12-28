@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, onMounted, onUnmounted, nextTick } from 'vue'
+import { computed, ref, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import {
   Search,
   Wifi,
@@ -21,8 +21,39 @@ import {
   resize,
   mobile,
   showDesktop,
-  localError,
 } from './system'
+import ContextMenu from './ContextMenu.vue'
+import DesktopArea from './DesktopArea.vue'
+import Stickies from './Stickies.vue'
+import { appMenu, closeApp, dock, desk } from './desktop'
+import { picture } from './wallpaper'
+import { popup, vContext, toast } from './context'
+
+watch(popup, (p) => {
+  if (p) menu.value = ''
+})
+const snap = ref('')
+const switcher = ref(false)
+const switchIndex = ref(0)
+function cycle(step: number) {
+  if (!opened.value.length) {
+    toast('还没有打开的窗口')
+    return
+  }
+  if (!switcher.value)
+    switchIndex.value = opened.value.findIndex((a) => a.id === active.value)
+  switchIndex.value =
+    (switchIndex.value + step + opened.value.length) % opened.value.length
+  switcher.value = true
+}
+function choose(id?: string) {
+  if (id) focusApp(id)
+  switcher.value = false
+}
+function release(e: KeyboardEvent) {
+  if (switcher.value && e.key === 'Alt')
+    choose(opened.value[switchIndex.value]?.id)
+}
 const documentSupported = document.fullscreenEnabled
 const menu = ref(''),
   query = ref(''),
@@ -31,6 +62,13 @@ const now = ref(new Date()),
   online = ref(navigator.onLine),
   full = ref(false)
 const time = computed(() => now.value.toTimeString().slice(0, 5))
+const displayTime = computed(() => {
+  if (!desk.twelve) return time.value
+  return (
+    String(now.value.getHours() % 12 || 12).padStart(2, '0') +
+    time.value.slice(2)
+  )
+})
 const date = computed(() =>
   now.value
     .toLocaleDateString('zh-CN', {
@@ -41,7 +79,6 @@ const date = computed(() =>
     .replace('星期', '  星期'),
 )
 const opened = computed(() => apps.filter((a) => windows[a.id]))
-const dock = computed(() => apps.filter((a) => a.dock || windows[a.id]))
 const active = computed(
   () =>
     Object.keys(windows)
@@ -67,13 +104,26 @@ function toggle(key: string) {
   if (key === 'search') nextTick(() => search.value?.focus())
 }
 function keydown(e: KeyboardEvent) {
+  if (document.querySelector('dialog[open]')) return
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
     e.preventDefault()
     toggle('search')
   }
-  if (e.key === 'Escape') menu.value = ''
+  if (e.altKey && (e.code === 'Backquote' || e.key === 'Tab')) {
+    e.preventDefault()
+    cycle(e.shiftKey ? -1 : 1)
+  }
+  if (e.key === 'Escape') {
+    menu.value = ''
+    switcher.value = false
+    popup.value = undefined
+  }
 }
 function followLink() {
+  if (location.hash.startsWith('#/app/')) {
+    const app = apps.find((a) => !a.url && '#/app/' + a.id === location.hash)
+    if (app) openApp(app.id)
+  }
   if (location.hash.startsWith('#/post/')) openApp('blog')
 }
 function sync() {
@@ -81,8 +131,12 @@ function sync() {
   full.value = !!document.fullscreenElement
 }
 async function fullscreen() {
-  if (document.fullscreenElement) await document.exitFullscreen()
-  else await document.documentElement.requestFullscreen()
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen()
+    else await document.documentElement.requestFullscreen()
+  } catch {
+    toast('浏览器未允许全屏')
+  }
 }
 let timer: number
 resize()
@@ -91,6 +145,7 @@ onMounted(() => {
   window.addEventListener('hashchange', followLink)
   timer = window.setInterval(() => (now.value = new Date()), 1000)
   window.addEventListener('keydown', keydown)
+  window.addEventListener('keyup', release)
   window.addEventListener('resize', resize)
   window.addEventListener('online', sync)
   window.addEventListener('offline', sync)
@@ -100,16 +155,12 @@ onUnmounted(() => {
   window.removeEventListener('hashchange', followLink)
   clearInterval(timer)
   window.removeEventListener('keydown', keydown)
+  window.removeEventListener('keyup', release)
   window.removeEventListener('resize', resize)
   window.removeEventListener('online', sync)
   window.removeEventListener('offline', sync)
   document.removeEventListener('fullscreenchange', sync)
 })
-function closeApp(id: string) {
-  if (id === 'blog' && location.hash.startsWith('#/post/'))
-    history.replaceState(null, '', location.pathname + location.search)
-  delete windows[id]
-}
 function drag(e: PointerEvent, id: string, size = false) {
   const win = windows[id]
   if (win.max || mobile.value || e.button !== 0) return
@@ -123,11 +174,25 @@ function drag(e: PointerEvent, id: string, size = false) {
       win.w = Math.min(innerWidth - x, Math.max(350, w + dx))
       win.h = Math.min(innerHeight - y, Math.max(260, h + dy))
     } else {
+      snap.value =
+        p.clientX < 13 ? 'left' : p.clientX > innerWidth - 13 ? 'right' : ''
       win.x = Math.min(innerWidth - w, Math.max(0, x + dx))
       win.y = Math.min(innerHeight - 48, Math.max(40, y + dy))
     }
   }
-  handle.onlostpointercapture = () => (handle.onpointermove = null)
+  handle.onpointerup = () => {
+    if (snap.value) {
+      win.x = snap.value === 'left' ? 0 : Math.floor(innerWidth / 2)
+      win.y = 40
+      win.w = Math.ceil(innerWidth / 2)
+      win.h = innerHeight - 148
+    }
+    prefs.bounds[id] = { x: win.x, y: win.y, w: win.w, h: win.h }
+  }
+  handle.onlostpointercapture = () => {
+    handle.onpointermove = null
+    snap.value = ''
+  }
 }
 </script>
 <template>
@@ -135,19 +200,28 @@ function drag(e: PointerEvent, id: string, size = false) {
     :class="['desktop', 'wall' + prefs.wall, { still: !prefs.animation }]"
     @pointerdown="menu = ''"
   >
-    <div class="wallpaper"></div>
+    <div
+      class="wallpaper"
+      :style="
+        prefs.wall === 3 && picture
+          ? { backgroundImage: 'url(' + picture + ')' }
+          : {}
+      "
+    ></div>
+    <DesktopArea @fullscreen="fullscreen" />
+    <ContextMenu />
+    <div v-if="snap" class="snap" :class="snap"></div>
     <header class="bar" @pointerdown.stop>
-      <button
-        class="brand"
-        @click="home"
-        title="显示桌面"
-      >
+      <button class="brand" @click="home" title="显示桌面">
         <img src="/icon.svg" width="23" alt="" /> YPF OS
       </button>
       <button @click="toggle('apps')">应用 <ChevronDown :size="14" /></button>
       <button class="wide" @click="launch('settings')">设置</button>
       <button class="wide" @click="launch('about')">关于</button>
       <span class="space"></span>
+      <button v-if="opened.length" title="切换窗口 (Alt + `)" @click="cycle(1)">
+        <Square :size="15" />{{ opened.length }}
+      </button>
       <button title="搜索应用 (Ctrl + K)" @click="toggle('search')">
         <Search />
       </button>
@@ -173,41 +247,35 @@ function drag(e: PointerEvent, id: string, size = false) {
         placeholder="搜索应用…"
         @keyup.enter="matches[0] && launch(matches[0].id)"
       />
-      <button v-for="a in matches" :key="a.id" @click="launch(a.id)">
+      <button
+        v-for="a in matches"
+        :key="a.id"
+        @click="launch(a.id)"
+        v-context="() => appMenu(a.id)"
+      >
         <Pixel :name="a.icon" />{{ a.title }}
       </button>
       <p v-if="!matches.length">没有找到应用</p>
     </aside>
     <div v-if="prefs.clock" class="clock">
-      <strong>{{ time }}</strong>
+      <button title="切换 12 / 24 小时制" @click="desk.twelve = !desk.twelve">
+        <strong>{{ displayTime }}</strong>
+      </button>
+      <small v-if="desk.twelve">{{ now.getHours() < 12 ? 'AM' : 'PM' }}</small>
       <div>{{ date }}</div>
     </div>
-    <nav class="shortcuts">
-      <button
-        v-for="a in apps.filter(
-          (a) => a.desktop || (mobile && a.id === 'note'),
-        )"
-        :key="a.id"
-        @click="launch(a.id)"
-      >
-        <Pixel :name="a.icon" /><span>{{ a.title }}</span>
-      </button>
-    </nav>
-    <div v-if="prefs.note" class="sticky">
-      <textarea
-        aria-label="桌面便签"
-        v-model="prefs.text"
-        spellcheck="false"
-        placeholder="写点什么…"
-      ></textarea>
-      <svg width="26" viewBox="0 0 11 10" shape-rendering="crispEdges">
-        <path
-          fill="#ed5d54"
-          d="M1 1H5V2H6V1H10V2H11V5H10V6H9V7H8V8H7V9H6V10H5V9H4V8H3V7H2V6H1V5H0V2H1Z"
-        />
-        <path fill="#fff3bc" d="M2 2H4V3H2V4H1V3H2Z" />
-      </svg>
-      <small v-if="localError">未保存</small>
+    <Stickies />
+    <div v-if="switcher" class="switcher" @pointerdown.self="choose()">
+      <div>
+        <button
+          v-for="(app, i) in opened"
+          :key="app.id"
+          :class="{ highlight: i === switchIndex }"
+          @click="choose(app.id)"
+        >
+          <Pixel :name="app.icon" />{{ app.title }}
+        </button>
+      </div>
     </div>
     <section
       v-for="a in opened"
@@ -244,15 +312,19 @@ function drag(e: PointerEvent, id: string, size = false) {
         </div>
       </div>
       <div class="content" :inert="mobile && active !== a.id">
-        <component :is="a.component" :active="active === a.id" />
+        <component
+          :is="a.component"
+          :active="active === a.id && !popup && !switcher && !menu"
+        />
       </div>
       <div class="grip wide" @pointerdown="drag($event, a.id, true)"></div>
     </section>
-    <nav class="dock" aria-label="程序坞">
+    <nav v-if="dock.length" class="dock" aria-label="程序坞">
       <button
         v-for="a in dock"
         :key="a.id"
         :aria-label="a.title"
+        v-context="() => appMenu(a.id, true)"
         :class="{ running: windows[a.id] }"
         @click="launch(a.id)"
       >
@@ -262,3 +334,95 @@ function drag(e: PointerEvent, id: string, size = false) {
   </main>
 </template>
 
+<style>
+.clock button {
+  color: white;
+  pointer-events: auto;
+}
+.clock small {
+  position: absolute;
+  color: white;
+  font: 14px var(--pixel);
+  right: -36px;
+  top: 15%;
+  text-shadow: 1px 2px #28539688;
+}
+.snap {
+  position: absolute;
+  top: 44px;
+  bottom: 108px;
+  width: calc(50% - 8px);
+  border: 2px solid #fff;
+  background: #b8d7ff70;
+  border-radius: 12px;
+  pointer-events: none;
+  z-index: 99998;
+}
+.snap.left {
+  left: 4px;
+}
+.snap.right {
+  right: 4px;
+}
+.switcher {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  z-index: 110000;
+  background: #16253c47;
+}
+.switcher > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 92vw;
+  gap: 8px;
+  background: #edf6ffed;
+  backdrop-filter: blur(16px);
+  border: 1.5px solid #253753;
+  padding: 12px;
+  border-radius: 16px;
+}
+.switcher button {
+  flex-direction: column;
+  border-radius: 10px;
+  padding: 12px;
+  width: 88px;
+  font-size: 13px;
+  font-weight: bold;
+}
+.switcher button:hover,
+.highlight {
+  background: #b6dbff;
+}
+.switcher .pixel {
+  width: 44px;
+}
+@media (max-width: 699px) {
+  .dock button {
+    width: min(9vw, 46px);
+  }
+  .dock {
+    gap: 1.7vw;
+  }
+}
+.dock button:only-child {
+  margin: 0;
+}
+.dock button:only-child:before {
+  display: none;
+}
+.menu {
+  max-height: calc(100dvh - 60px);
+  overflow: auto;
+}
+[aria-label='程序坞'] button,
+.post,
+.shortcuts button,
+.surface {
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+</style>

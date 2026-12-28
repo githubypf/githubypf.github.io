@@ -2,7 +2,7 @@
 import { nextTick, ref } from 'vue'
 import { apps, openApp } from '../system'
 const line = ref(''),
-  history = ref(['YPF OS v1.0', '输入 help 查看命令。']),
+  history = ref(['YPF OS v2.0', '输入 help 查看命令。']),
   field = ref<HTMLInputElement>()
 async function run() {
   const cmd = line.value.trim().toLowerCase()

@@ -77,6 +77,7 @@ export const apps: Application[] = [
 ]
 export const initial = {
   wall: 0,
+  bounds: {} as Partial<Record<string, { x: number; y: number; w: number; h: number }>>,
   clock: true,
   note: true,
   animation: true,
@@ -155,6 +156,7 @@ export function openApp(id: string) {
       h,
       x: (innerWidth - w) / 2 + offset,
       y: Math.max(46, (innerHeight - h) / 2 - 25 + offset),
+      ...prefs.bounds[id],
       max: false,
       z: 0,
       hidden: false,

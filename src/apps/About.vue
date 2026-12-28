@@ -12,7 +12,7 @@ import { github, openApp } from '../system'
       <button class="btn primary" @click="openApp('blog')">读读文章</button
       ><a class="btn" :href="github" target="_blank" rel="noopener">GitHub ↗</a>
     </div>
-    <small>YPF OS v1.0 · 按 Ctrl / ⌘ + K 搜索应用</small>
+    <small>YPF OS v2.0 · 按 Ctrl / ⌘ + K 搜索应用</small>
   </div>
 </template>
 <style scoped>
