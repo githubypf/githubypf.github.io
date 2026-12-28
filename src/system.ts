@@ -43,6 +43,15 @@ export const apps: Application[] = [
     component: defineAsyncComponent(() => import('./apps/Photos.vue')),
   },
   {
+    id: 'guestbook',
+    title: '留言簿',
+    icon: 'letter',
+    desktop: true,
+    width: 760,
+    height: 650,
+    component: defineAsyncComponent(() => import('./apps/Guestbook.vue')),
+  },
+  {
     id: 'news',
     title: '每日新闻',
     icon: 'news',

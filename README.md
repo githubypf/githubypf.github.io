@@ -27,6 +27,12 @@ Vue 3、TypeScript 和 Vite 构建的像素风个人桌面。所有应用都在�
 - [Pixelit](https://github.com/giventofly/pixelit/blob/e19053e01ea07247cd2a3aa797572b7277f60f43/dist/pixelit.js) 的调色板转换，添加 ES 模块导出。见 pixelit.txt。
 - [Webamp](https://github.com/captbaritone/webamp) 通过 npm 引入，独立构建入口为 player.html。见 webamp.txt。
 
+## 留言簿
+
+[打开留言簿](https://githubypf.github.io/#/app/guestbook) 可匿名发布、阅读、搜索、编辑和删除留言。昵称可以重复，留言公开。每个浏览器首次发布时会生成一个随机凭据，数据库只保存它的摘要。换设备或清除站点数据后无法再以原访客身份操作，请勿复制或分享本站的浏览器存储内容。站长可在 Supabase Table Editor 的 public.guestbook_entries 表中管理留言。
+
+数据库脚本位于 `supabase/migrations/`，当前项目已应用。前端 `src/guestbook.ts` 仅使用可公开的 publishable key。禁止把 service_role、secret key 或数据库密码写入前端。访客仅通过 guestbook_list 和 guestbook_write 两个 RPC 访问，按 12 条分页。所有文本均以纯文本展示。发帖有基础频率限制，未设置验证码和内容审核。若需要迁移到新的 Supabase 项目，请先应用迁移，再替换项目 URL 和 publishable key。
+
 ## 游戏中心
 
 [打开游戏中心](https://githubypf.github.io/#/app/games)。打地鼠每局 30 秒，切换窗口自动暂停，最高分仅保存在当前浏览器。井字棋支持人机和同屏双人。像素找色共 12 关，每轮有三颗心。点亮星灯共 9 关，提示会标出下一步可以点的格子。此外还可以玩像素贪吃蛇和记忆翻牌。
