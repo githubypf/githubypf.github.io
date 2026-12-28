@@ -11,6 +11,12 @@ Vue 3、TypeScript 和 Vite 构建的像素风个人桌面。所有应用都在�
 - 点击大时钟切换 12 / 24 小时制。拖动便签上边缘可移动，点击爱心换色。在便签应用内能管理所有便签。
 - 在设置中上传本地壁纸。图片保存在 IndexedDB，布局、便签和文章收藏保存在 localStorage。数据仅在同一浏览器的同一站点下可用，清理站点数据会清除这些内容。
 
+## 游戏中心
+
+[打开游戏中心](https://githubypf.github.io/#/app/games)。打地鼠每局 30 秒，切换窗口自动暂停，最高分仅保存在当前浏览器。井字棋支持人机和同屏双人。像素找色共 12 关，每轮有三颗心。点亮星灯共 9 关，提示会标出下一步可以点的格子。此外还可以玩像素贪吃蛇和记忆翻牌。
+
+新增游戏可在 `src/games/` 编写 Vue 组件，在 `src/apps/Games.vue` 注册标题、玩法简介和组件，在 `src/games/Cover.vue` 添加封面。限时游戏可参考 `Moles.vue` 使用 active 属性管理暂停，并在离开时释放定时器。
+
 ## 每日新闻
 
 通过 [每日新闻](https://githubypf.github.io/#/app/news) 浏览 [Horizon](https://github.com/Thysrael/Horizon) 的[公开中文 Atom 订阅](https://thysrael.github.io/Horizon/feed-zh.xml)。应用打开时检查更新，保持前台时每 30 分钟复查，也支持手动刷新。日报日期、类别、评分和摘要由上游提供。按标题展开详情，右键或长按标题可复制链接。
