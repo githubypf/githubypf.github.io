@@ -11,6 +11,12 @@ Vue 3、TypeScript 和 Vite 构建的像素风个人桌面。所有应用都在�
 - 点击大时钟切换 12 / 24 小时制。拖动便签上边缘可移动，点击爱心换色。在便签应用内能管理所有便签。
 - 在设置中上传本地壁纸。图片保存在 IndexedDB，布局、便签和文章收藏保存在 localStorage。数据仅在同一浏览器的同一站点下可用，清理站点数据会清除这些内容。
 
+## 每日新闻
+
+通过 [每日新闻](https://githubypf.github.io/#/app/news) 浏览 [Horizon](https://github.com/Thysrael/Horizon) 的[公开中文 Atom 订阅](https://thysrael.github.io/Horizon/feed-zh.xml)。应用打开时检查更新，保持前台时每 30 分钟复查，也支持手动刷新。日报日期、类别、评分和摘要由上游提供。按标题展开详情，右键或长按标题可复制链接。
+
+浏览器将最近一次成功读取的订阅保存在 localStorage，更新失败时保留缓存。首次访问需要联网。订阅解析逻辑在 `src/horizon.ts`，仅从订阅中提取文本和 HTTP(S) 原文链接，不直接渲染外部 HTML。本项目没有运行 Horizon 的采集或 AI 生成服务。
+
 ## 本地开发
 
 推荐 Node.js 22.12 或更新版本。在项目根目录执行以下命令。
