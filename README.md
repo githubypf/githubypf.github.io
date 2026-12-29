@@ -33,6 +33,12 @@ Vue 3、TypeScript 和 Vite 构建的像素风个人桌面。所有应用都在�
 
 数据库脚本位于 `supabase/migrations/`，当前项目已应用。前端 `src/guestbook.ts` 仅使用可公开的 publishable key。禁止把 service_role、secret key 或数据库密码写入前端。访客仅通过 guestbook_list 和 guestbook_write 两个 RPC 访问，按 12 条分页。所有文本均以纯文本展示。发帖有基础频率限制，未设置验证码和内容审核。若需要迁移到新的 Supabase 项目，请先应用迁移，再替换项目 URL 和 publishable key。
 
+## 阅读与日历
+
+- [文章书架](https://githubypf.github.io/#/app/blog)可以全文搜索、收藏或随机翻阅，记录上次的阅读进度和字号。书架沿用旧版文章收藏。
+- 点击桌面时钟下方的日期或便签里的日历按钮，打开[心情日历](https://githubypf.github.io/#/app/journal)。每天可以选一张贴纸，写 120 字的日记，也能补记或删除。记录仅保存在当前浏览器，没有上传或分享功能。
+- 应用菜单按用途分组。按 Ctrl + K 可以搜索应用及具体玩法，例如「赶海」「钓鱼」「旅行邮局」，用方向键选择后按回车打开。
+
 ## 游戏中心
 
 - [菜园厨房](https://githubypf.github.io/#/app/kitchen)有五种食材、十道菜谱。任选两种食材开火，指针进绿区时调火。送餐会给伙伴一块专属饼干，晴天菜园的累计收获可增加亲密度奖励，不扣菜园库存。

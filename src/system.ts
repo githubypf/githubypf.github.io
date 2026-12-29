@@ -150,6 +150,14 @@ export const apps: Application[] = [
     component: defineAsyncComponent(() => import('./apps/Treasure.vue')),
   },
   {
+    id: 'journal',
+    title: '心情日历',
+    icon: 'journal',
+    width: 760,
+    height: 680,
+    component: defineAsyncComponent(() => import('./journal/Journal.vue')),
+  },
+  {
     id: 'note',
     title: '便签',
     icon: 'note',

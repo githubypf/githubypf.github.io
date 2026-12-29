@@ -167,13 +167,16 @@ a {
     0 5px #28539688,
     0 8px 14px #143d7724;
 }
-.clock div {
+.clock .today-link {
+  display: block;
+  margin-inline:auto;
   margin-top: 11px;
   font-size: clamp(16px, 1.35vw, 22px);
   font-weight: 600;
   letter-spacing: 2px;
   text-shadow: 0 2px 3px #1f529d9c;
 }
+.clock .today-link:hover { text-decoration: underline; text-underline-offset: 4px; }
 .shortcuts {
   position: absolute;
   top: clamp(56px, 8vh, 96px);

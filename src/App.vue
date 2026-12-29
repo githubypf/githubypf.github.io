@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch, onMounted, onUnmounted, nextTick } from 'vue'
+import { computed, ref, watch, onMounted, onUnmounted } from 'vue'
 import {
   Search,
   Wifi,
@@ -28,6 +28,7 @@ import ContextMenu from './ContextMenu.vue'
 import DesktopArea from './DesktopArea.vue'
 import Pet from './Pet.vue'
 import Stickies from './Stickies.vue'
+import Launcher from './Launcher.vue'
 import { appMenu, closeApp, dock, desk } from './desktop'
 import { picture } from './wallpaper'
 import { popup, vContext, toast } from './context'
@@ -60,9 +61,7 @@ function release(e: KeyboardEvent) {
     choose(opened.value[switchIndex.value]?.id)
 }
 const documentSupported = document.fullscreenEnabled
-const menu = ref(''),
-  query = ref(''),
-  search = ref<HTMLInputElement>()
+const menu = ref('')
 const online = ref(navigator.onLine),
   full = ref(false)
 const time = computed(() => now.value.toTimeString().slice(0, 5))
@@ -89,11 +88,6 @@ const active = computed(
       .filter((id) => !windows[id].hidden)
       .sort((a, b) => windows[b].z - windows[a].z)[0],
 )
-const matches = computed(() =>
-  apps.filter((a) =>
-    (a.title + a.id).toLowerCase().includes(query.value.toLowerCase().trim()),
-  ),
-)
 function home() {
   showDesktop()
   menu.value = ''
@@ -104,8 +98,6 @@ function launch(id: string) {
 }
 function toggle(key: string) {
   menu.value = menu.value === key ? '' : key
-  query.value = ''
-  if (key === 'search') nextTick(() => search.value?.focus())
 }
 function keydown(e: KeyboardEvent) {
   if (document.querySelector('dialog[open]')) return
@@ -276,30 +268,24 @@ function drag(e: PointerEvent, id: string, size = false) {
       <BatteryFull class="wide battery" aria-hidden="true" />
       <time>{{ time }}</time>
     </header>
-    <aside v-if="menu" class="menu" :class="menu" @pointerdown.stop>
-      <input
-        v-if="menu === 'search'"
-        ref="search"
-        v-model="query"
-        placeholder="搜索应用…"
-        @keyup.enter="matches[0] && launch(matches[0].id)"
-      />
-      <button
-        v-for="a in matches"
-        :key="a.id"
-        @click="launch(a.id)"
-        v-context="() => appMenu(a.id)"
-      >
-        <Pixel :name="a.icon" />{{ a.title }}
-      </button>
-      <p v-if="!matches.length">没有找到应用</p>
-    </aside>
+    <Launcher
+      v-if="menu"
+      :key="menu"
+      :search="menu === 'search'"
+      @close="menu = ''"
+    />
     <div v-if="prefs.clock" class="clock">
       <button title="切换 12 / 24 小时制" @click="desk.twelve = !desk.twelve">
         <strong>{{ displayTime }}</strong>
       </button>
       <small v-if="desk.twelve">{{ now.getHours() < 12 ? 'AM' : 'PM' }}</small>
-      <div>{{ date }}</div>
+      <button
+        class="today-link"
+        title="打开心情日历"
+        @click="launch('journal')"
+      >
+        {{ date }}
+      </button>
     </div>
     <Stickies />
     <Pet v-if="prefs.pet" :desktop="!active && !menu && !popup && !switcher" />

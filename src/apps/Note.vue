@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { localError } from '../system'
+import { localError, openApp } from '../system'
 import {
   desk,
   selectedNote,
@@ -18,6 +18,9 @@ import { Plus, Trash2 } from 'lucide-vue-next'
           {{ i + 1 }} · {{ n.text.slice(0, 14) || '空白便签' }}
         </option>
       </select>
+      <button class="journal" title="心情日历" @click="openApp('journal')">
+        <Pixel name="journal" />日历
+      </button>
       <button title="新建便签" @click="addNote"><Plus /></button>
       <button title="删除便签" @click="removeNote(currentNote)">
         <Trash2 :size="19" />
@@ -59,6 +62,14 @@ import { Plus, Trash2 } from 'lucide-vue-next'
 }
 select {
   min-width: 0;
+}
+.journal {
+  flex-shrink: 0;
+  font-size: 13px;
+  font-weight: bold;
+}
+.journal .pixel {
+  width: 23px;
 }
 textarea {
   flex: 1;

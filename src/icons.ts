@@ -14,6 +14,30 @@ function sprite(colors: string, pattern: string) {
   return paths.map((path, i) => [palette[i], path])
 }
 export const icons: Record<string, string[][]> = {
+  journal: sprite(
+    '#ffd159 #ff7872 #c94b57 #fff7db #8b6092 #a6cef4',
+    `
+....................
+.....KK......KK.....
+....KFFK....KFFK....
+..KKKFFKKKKKKFFKKK..
+.KBBKFFKBBBBKFFKBBK.
+.KBBBKKBBBBBBKKBBBK.
+.KCCCCCCCCCCCCCCCCK.
+.KWWWWWWWWWWWWWWWWK.
+.KWWWWBBWWWWBBWWWDK.
+.KWWWBBBBWWBBBBWWDK.
+.KWWBBBBBBBBBBBBWDK.
+.KWWBBWWBBBBBBBBWDK.
+.KWWWBBBBBBBBBBWWDK.
+.KWWWWBBBBBBBBWWWDK.
+.KWWWWWBBBBBBWWWWDK.
+.KWWWWWWBBBBWWWWWDK.
+.KDDDDDDDBBDDDDDDDK.
+.KAAAAAAAAAAAAAAAAK.
+..KKKKKKKKKKKKKKKK..
+....................`,
+  ),
   kitchen: sprite(
     '#ffd169 #e35039 #ae332c #6cb758 #ff8968 #b3d5eb',
     `
