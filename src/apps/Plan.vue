@@ -4,19 +4,24 @@ import { ArrowUpRight, Check, Clock3 } from 'lucide-vue-next'
 import {
   openApp,
   openStudio,
-  openTool,
+  activityLinks,
+  openActivity,
   prefs,
   showDesktop,
   newsTab,
 } from '../system'
-const pending = [
-  ['经典画图', '1j01/jspaint', '用画笔、填充和形状画图，导出 PNG。'],
-  ['图片识字', 'naptha/tesseract.js', '粘贴截图，提取中英文文字。'],
-  ['代码实验室', 'live-codes/livecodes', '在独立环境里编辑和运行前端代码。'],
-  ['流程图', 'mermaid-js/mermaid', '用文本画出流程图和时序图。'],
-  ['PDF 制作', 'pdfme/pdfme', '通过模板填写内容并导出 PDF。'],
-]
+const pending: string[][] = []
 const done = [
+  [
+    '图片识字',
+    'naptha/tesseract.js',
+    '选择图片或粘贴截图，提取简体中文和英文。',
+    'ocr',
+  ],
+  ['经典画图', '', '用画笔、形状和箭头画画或标注图片，导出 PNG。', 'paint'],
+  ['PDF 制作', 'Hopding/pdf-lib', '制作图文信笺或把多张图片排成 PDF。', 'pdf'],
+  ['流程图', '', '输入文字生成流程图、时序图，可以导出 SVG 和 PNG。', 'flow'],
+  ['代码实验室', '', '在独立预览框中试写 HTML、CSS、JavaScript。', 'lab'],
   [
     '思维导图',
     '',
@@ -57,10 +62,10 @@ const done = [
     'studio',
   ],
 ]
-const completed = ref(false)
+const completed = ref(!pending.length)
 function launch(id: string) {
-  if (id === 'mind' || id === 'card' || id === 'qr') return openTool(id)
-  if (id === 'compress') return openStudio('compress')
+  const activity = activityLinks.find((link) => link.id === id)
+  if (activity) return openActivity(activity)
   if (id === 'studio') return openStudio('pixel')
   if (id === 'pet') {
     prefs.pet = true
@@ -99,6 +104,9 @@ function launch(id: string) {
         已接入 {{ done.length }}
       </button>
     </div>
+    <p v-if="!completed && !pending.length">
+      这批工具都已上线。点「已接入」就能逐个试用。
+    </p>
     <div
       class="item"
       v-for="[title, repo, desc, id] in completed ? done : pending"

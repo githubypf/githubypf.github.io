@@ -27,12 +27,14 @@ Vue 3、TypeScript 和 Vite 构建的像素风个人桌面。所有应用都在�
 
 ### 开源许可
 
-以下组件的许可声明随站点发布在 `public/licenses/`。除 jsQR 使用 Apache-2.0 以外，以下组件均使用 MIT 许可。
+以下组件的许可声明随站点发布在 `public/licenses/`。
 
 - [PixelPets](https://github.com/JOhnsonKC201/pixelpets/blob/59571d4e8b66c726941c31640c2d752181f3c628/site/cat-sprite.js) 的猫咪网格和毛色模块，改为 ES 模块导出，本项目另写交互和动画。见 pet.txt。
 - [Pixelit](https://github.com/giventofly/pixelit/blob/e19053e01ea07247cd2a3aa797572b7277f60f43/dist/pixelit.js) 的调色板转换，添加 ES 模块导出。见 pixelit.txt。
 - [Webamp](https://github.com/captbaritone/webamp) 通过 npm 引入，独立构建入口为 player.html。见 webamp.txt。
 - [uqr](https://github.com/unjs/uqr) 生成二维码，[jsQR](https://github.com/cozmo/jsQR) 在 Web Worker 内识别图片。见 uqr.txt 和 jsqr.txt。
+- [pdf-lib](https://github.com/Hopding/pdf-lib) 在导出时打包 PDF 页面。见 pdf-lib.txt。
+- [Tesseract.js](https://github.com/naptha/tesseract.js) 负责图片识字。Vite 从 npm 依赖中复制 Worker、WASM 和中英文语言包到 `ocr-v7/`，无需单独部署模型服务。见 tesseract.txt。
 
 ## 留言簿
 
@@ -47,6 +49,14 @@ Vue 3、TypeScript 和 Vite 构建的像素风个人桌面。所有应用都在�
 - 应用菜单按用途分组。按 Ctrl + K 可以搜索应用及具体玩法，例如「赶海」「钓鱼」「旅行邮局」，用方向键选择后按回车打开。
 
 ## 专注和创作
+
+在[工具箱](https://githubypf.github.io/#/app/tools)里按图像、文档、开发或日常筛选，也可以直接搜索工具名。以下五个工具的编辑内容会在切换工具时保留，关闭工具箱或刷新前请先导出。
+
+- [图片识字](https://githubypf.github.io/#/app/tools/ocr)支持拖入图片或粘贴截图，拖动可选取识别范围。开始识别时才会从本站加载引擎和所选语言包。图片在浏览器里处理，结果可校对、下载 TXT 或做成文字卡片。
+- [经典画图](https://githubypf.github.io/#/app/tools/paint)可以在空白画布上绘制，也能给照片或截图加箭头、形状和文字。导入时会将长边超过 2048 像素的图片等比缩小，作品可导出为 PNG。
+- [PDF 制作](https://githubypf.github.io/#/app/tools/pdf)支持图文信笺和多图合册，最多 18 张图片。合册按每张图片的方向自动选择横竖版。导出的 A4 页面以图片保存，文字无法选中或搜索。
+- [流程图](https://githubypf.github.io/#/app/tools/flow)使用站内简化语法。用 `出发 -> 到达` 画路径，用 `小店 --> 顾客: 请来取咖啡` 画时序图中的回复。两个模式分别保留输入，可以导出 SVG 或 PNG。
+- [代码实验室](https://githubypf.github.io/#/app/tools/lab)提供 HTML、CSS、JavaScript 编辑区和独立预览框。按 Ctrl / ⌘ + Enter 运行，切换工具或最小化后停止预览。只运行自己信任的代码。示例和导出的 HTML 适合无需外部脚本、样式或图片的小页面。
 
 - [今日清单](https://githubypf.github.io/#/app/tasks)可以按日期安排任务，标重点、改期、完成和撤销删除。桌面图标显示当天待办数。每项最多 40 字，点计时器按钮可带进专注小屋。任务存在当前浏览器，删除后的撤销仅在关闭清单窗口前有效。
 - [思维导图](https://githubypf.github.io/#/app/tools/mind)把 Markdown 标题和缩进列表变成导图，可以打开本机 Markdown 或 TXT 文件、折叠分支和拖动缩放。PNG 和 SVG 导出当前展开的分支，MD 保留完整的可编辑大纲。预览上限为 3 万字符、400 个节点。

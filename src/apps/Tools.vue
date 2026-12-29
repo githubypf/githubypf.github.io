@@ -24,9 +24,54 @@ import {
   QrCode,
   Search,
   Blocks,
+  ScanText,
+  Paintbrush,
+  FileText,
+  Workflow,
+  Code2,
 } from 'lucide-vue-next'
 defineProps<{ active: boolean }>()
 const tools = [
+  {
+    id: 'ocr',
+    name: '图片识字',
+    hint: '提取中英文文字',
+    icon: ScanText,
+    color: '#bdebf4',
+    component: defineAsyncComponent(() => import('../tools/ocr/Ocr.vue')),
+  },
+  {
+    id: 'paint',
+    name: '经典画图',
+    hint: '画笔 · 截图标注',
+    icon: Paintbrush,
+    color: '#ffe4bd',
+    component: defineAsyncComponent(() => import('../tools/paint/Paint.vue')),
+  },
+  {
+    id: 'pdf',
+    name: 'PDF 制作',
+    hint: '图文排版 · 相册',
+    icon: FileText,
+    color: '#ffd1cc',
+    component: defineAsyncComponent(() => import('../tools/pdf/Pdf.vue')),
+  },
+  {
+    id: 'flow',
+    name: '流程图',
+    hint: '流程与时序图',
+    icon: Workflow,
+    color: '#cbcfff',
+    component: defineAsyncComponent(() => import('../tools/flow/Flow.vue')),
+  },
+  {
+    id: 'lab',
+    name: '代码实验室',
+    hint: '运行 HTML · CSS · JS',
+    icon: Code2,
+    color: '#c4e7fc',
+    component: defineAsyncComponent(() => import('../tools/lab/Lab.vue')),
+  },
   {
     id: 'mind',
     name: '思维导图',
@@ -126,10 +171,32 @@ const tool = shallowRef<(typeof tools)[number]>(),
 const id = computed(() => tool.value?.id)
 const panel = ref<HTMLElement>()
 const filter = ref('')
+const groups = [
+  { title: '全部', ids: [] },
+  {
+    title: '图像',
+    ids: ['paint', 'swatches', 'color', 'compress', 'frame', 'beads', 'pixel'],
+  },
+  {
+    title: '文档',
+    ids: ['ocr', 'pdf', 'flow', 'mind', 'card', 'count', 'compare'],
+  },
+  { title: '开发', ids: ['lab', 'json', 'time', 'base', 'url', 'compare'] },
+  { title: '日常', ids: ['wheel', 'qr', 'ocr', 'time', 'card'] },
+]
+const group = ref(0)
+watch(filter, (value) => {
+  if (value.trim()) group.value = 0
+})
+function chooseGroup(i: number) {
+  filter.value = ''
+  group.value = i
+}
 const words = new Map<string, string>(
   activityLinks.map((link) => [link.id, link.words]),
 )
 function find(t: { id: string; name: string; hint: string }) {
+  if (group.value && !groups[group.value].ids.includes(t.id)) return false
   return [t.name, t.hint, t.id, words.get(t.id)]
     .join(' ')
     .toLowerCase()
@@ -170,7 +237,13 @@ const images = computed(() => photos.filter(find))
 function shareTool(id: string) {
   copyLink(location.origin + location.pathname + '#/app/tools/' + id)
 }
+const drafts = new Map<string, { source: string; mode: boolean }>()
+function saveDraft() {
+  if (tool.value && !tool.value.component)
+    drafts.set(tool.value.id, { source: source.value, mode: mode.value })
+}
 function back() {
+  saveDraft()
   tool.value = undefined
   if (location.hash.startsWith('#/app/tools/'))
     history.replaceState(null, '', '#/app/tools')
@@ -184,10 +257,12 @@ watch(
   { flush: 'post' },
 )
 function select(t: (typeof tools)[number]) {
+  saveDraft()
+  const draft = drafts.get(t.id)
   tool.value = t
-  mode.value = false
+  mode.value = draft?.mode ?? false
   copy.value = ''
-  source.value = t.id === 'time' ? String(Date.now()) : ''
+  source.value = draft?.source ?? (t.id === 'time' ? String(Date.now()) : '')
 }
 watch(
   toolRequest,
@@ -289,6 +364,17 @@ async function paste() {
           <Pixel name="tasks" />今日清单
         </button>
       </header>
+      <nav class="tool-groups" aria-label="工具分类">
+        <button
+          v-for="(g, i) in groups"
+          :key="g.title"
+          :aria-pressed="group === i"
+          @click="chooseGroup(i)"
+        >
+          {{ g.title }}
+        </button>
+        <small>{{ matches.length + images.length }} 项</small>
+      </nav>
       <div class="tiles">
         <button
           v-for="t in matches"
@@ -393,7 +479,7 @@ async function paste() {
         v-if="tool?.component"
         :is="tool.component"
         :key="tool.id"
-        v-bind="id === 'qr' ? { active } : {}"
+        v-bind="['qr', 'ocr', 'paint'].includes(tool.id) ? { active } : {}"
       />
     </KeepAlive>
   </div>
@@ -456,6 +542,42 @@ header label svg {
 .note {
   display: block;
   margin-top: 11px;
+}
+.tool-groups {
+  display: flex;
+  gap: clamp(2px, 1cqw, 9px);
+  align-items: center;
+  margin-bottom: 16px;
+}
+.tool-groups button {
+  border-radius: 18px;
+  font-weight: 600;
+  font-size: 14px;
+  padding: 6px clamp(8px, 2cqw, 16px);
+  background: #e4ecf8;
+}
+.tool-groups button:hover {
+  background: #d1e4ff;
+}
+.tool-groups [aria-pressed='true'] {
+  color: white;
+  background: #2c4161;
+}
+.tool-groups [aria-pressed='true']:hover {
+  background: #1d2b46;
+}
+.tool-groups small {
+  margin-left: auto;
+}
+@container (max-width:400px) {
+  .tool-groups small {
+    display: none;
+  }
+  .tool-groups button {
+    flex: 1;
+    padding-inline: 0;
+    font-size: 13px;
+  }
 }
 .tile {
   min-width: 0;

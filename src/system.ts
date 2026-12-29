@@ -35,6 +35,31 @@ export const activityLinks = [
   ...studioLinks,
   {
     app: 'tools',
+    id: 'ocr',
+    title: '图片识字',
+    words: 'OCR 图片 文字提取 截图 识别 中文 英文',
+  },
+  {
+    app: 'tools',
+    id: 'paint',
+    title: '经典画图',
+    words: '涂鸦 绘画 截图 标注 箭头 填充 画板',
+  },
+  {
+    app: 'tools',
+    id: 'pdf',
+    title: 'PDF 制作',
+    words: '图片转 PDF 照片 文档 信笺 排版',
+  },
+  { app: 'tools', id: 'flow', title: '流程图', words: '时序图 画图 分支 节点' },
+  {
+    app: 'tools',
+    id: 'lab',
+    title: '代码实验室',
+    words: 'HTML CSS JS JavaScript 前端 网页 运行 预览',
+  },
+  {
+    app: 'tools',
     id: 'mind',
     title: '思维导图',
     words: '大纲 Markdown 脑图 分支 笔记',

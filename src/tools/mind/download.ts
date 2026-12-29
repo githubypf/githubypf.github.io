@@ -43,16 +43,24 @@ async function raster(svg: Blob, width: number, height: number) {
     URL.revokeObjectURL(url)
   }
 }
-export async function download(drawing: SVGSVGElement, format: 'png' | 'svg') {
+export async function download(
+  drawing: SVGSVGElement,
+  format: 'png' | 'svg',
+  name = '思维导图',
+) {
   const svg = vector(drawing)
   const { width, height } = drawing.viewBox.baseVal
   const blob = format === 'png' ? await raster(svg, width, height) : svg
-  saveFile(blob, format)
+  saveFile(blob, format, name)
 }
 
-export function saveFile(blob: Blob, format: 'png' | 'svg' | 'md') {
+export function saveFile(
+  blob: Blob,
+  format: 'png' | 'svg' | 'md',
+  name = '思维导图',
+) {
   const link = document.createElement('a')
-  link.download = '思维导图.' + format
+  link.download = name + '.' + format
   link.href = URL.createObjectURL(blob)
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 30000)
