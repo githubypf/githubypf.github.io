@@ -2,6 +2,7 @@
 import { ref, computed, shallowRef, watch, defineAsyncComponent } from 'vue'
 import { toolRequest, openStudio, openApp, activityLinks } from '../system'
 import { copyLink } from '../context'
+import { useToolPins } from '../tools/pins'
 import Wheel from '../tools/Wheel.vue'
 import Compare from '../tools/Compare.vue'
 import Swatches from '../tools/Swatches.vue'
@@ -29,6 +30,10 @@ import {
   FileText,
   Workflow,
   Code2,
+  PanelsTopLeft,
+  Star,
+  SearchX,
+  X,
 } from 'lucide-vue-next'
 defineProps<{ active: boolean }>()
 const tools = [
@@ -47,6 +52,16 @@ const tools = [
     icon: Paintbrush,
     color: '#ffe4bd',
     component: defineAsyncComponent(() => import('../tools/paint/Paint.vue')),
+  },
+  {
+    id: 'collage',
+    name: '照片拼贴',
+    hint: '多图拼接 · 拼图',
+    icon: PanelsTopLeft,
+    color: '#ffe0e8',
+    component: defineAsyncComponent(
+      () => import('../tools/collage/Collage.vue'),
+    ),
   },
   {
     id: 'pdf',
@@ -171,38 +186,24 @@ const tool = shallowRef<(typeof tools)[number]>(),
 const id = computed(() => tool.value?.id)
 const panel = ref<HTMLElement>()
 const filter = ref('')
-const groups = [
-  { title: '全部', ids: [] },
-  {
-    title: '图像',
-    ids: ['paint', 'swatches', 'color', 'compress', 'frame', 'beads', 'pixel'],
-  },
-  {
-    title: '文档',
-    ids: ['ocr', 'pdf', 'flow', 'mind', 'card', 'count', 'compare'],
-  },
-  { title: '开发', ids: ['lab', 'json', 'time', 'base', 'url', 'compare'] },
-  { title: '日常', ids: ['wheel', 'qr', 'ocr', 'time', 'card'] },
-]
-const group = ref(0)
-watch(filter, (value) => {
-  if (value.trim()) group.value = 0
-})
-function chooseGroup(i: number) {
-  filter.value = ''
-  group.value = i
+const search = ref<HTMLInputElement>()
+const categories: Record<string, string[]> = {
+  图像: [
+    'paint',
+    'collage',
+    'swatches',
+    'color',
+    'compress',
+    'frame',
+    'beads',
+    'pixel',
+  ],
+  文档: ['ocr', 'pdf', 'flow', 'mind', 'card', 'count', 'compare'],
+  开发: ['lab', 'json', 'time', 'base', 'url', 'compare'],
+  日常: ['wheel', 'qr', 'ocr', 'time', 'card'],
 }
-const words = new Map<string, string>(
-  activityLinks.map((link) => [link.id, link.words]),
-)
-function find(t: { id: string; name: string; hint: string }) {
-  if (group.value && !groups[group.value].ids.includes(t.id)) return false
-  return [t.name, t.hint, t.id, words.get(t.id)]
-    .join(' ')
-    .toLowerCase()
-    .includes(filter.value.trim().toLowerCase())
-}
-const matches = computed(() => tools.filter(find))
+const groups = ['全部', '星标', ...Object.keys(categories)]
+const group = ref('全部')
 const photos = [
   {
     id: 'compress',
@@ -233,7 +234,51 @@ const photos = [
     color: '#d5deff',
   },
 ] as const
-const images = computed(() => photos.filter(find))
+const catalogue = [...tools, ...photos.map((t) => ({ ...t, studio: true }))]
+type Entry = (typeof catalogue)[number]
+const { pins, togglePin } = useToolPins(catalogue.map((t) => t.id))
+const words = new Map<string, string>(
+  activityLinks.map((link) => [link.id, link.words]),
+)
+const normalize = (s: string) => s.normalize('NFKC').toLowerCase().trim()
+const index = catalogue.map((t) => {
+  const tags = Object.keys(categories).filter((k) =>
+    categories[k].includes(t.id),
+  )
+  const text = normalize(
+    [t.name, t.hint, t.id, words.get(t.id), ...tags].join(' '),
+  )
+  return { t, text: text + ' ' + text.replace(/[\s·]+/g, '') }
+})
+const results = computed(() => {
+  const terms = normalize(filter.value).split(/\s+/)
+  return index
+    .filter(({ text }) => terms.every((term) => text.includes(term)))
+    .map(({ t }) => t)
+})
+const matches = computed(() =>
+  results.value
+    .filter(
+      (t) =>
+        group.value === '全部' ||
+        (group.value === '星标'
+          ? pins.has(t.id)
+          : categories[group.value].includes(t.id)),
+    )
+    .sort((a, b) => (pins.get(b.id) ?? 0) - (pins.get(a.id) ?? 0)),
+)
+function launch(t: Entry) {
+  if ('studio' in t) openStudio(t.id)
+  else select(t)
+}
+function clearSearch() {
+  filter.value = ''
+  search.value?.focus()
+}
+function submitSearch(event: KeyboardEvent) {
+  if (!event.isComposing && filter.value.trim() && matches.value.length === 1)
+    launch(matches.value[0])
+}
 function shareTool(id: string) {
   copyLink(location.origin + location.pathname + '#/app/tools/' + id)
 }
@@ -353,55 +398,82 @@ async function paste() {
     <template v-if="!tool">
       <header>
         <h2>工具箱</h2>
-        <label
-          ><Search :size="16" /><input
+        <div class="lookup">
+          <Search :size="16" />
+          <input
+            ref="search"
             v-model="filter"
             type="search"
             aria-label="查找工具"
-            placeholder="查找工具"
-        /></label>
+            :placeholder="
+              group === '全部' ? '查找工具或功能' : '在' + group + '中查找'
+            "
+            @keydown.enter="submitSearch"
+          />
+          <button v-if="filter" aria-label="清空搜索" @click="clearSearch">
+            <X :size="16" />
+          </button>
+        </div>
         <button class="tasks" @click="openApp('tasks')">
           <Pixel name="tasks" />今日清单
         </button>
       </header>
       <nav class="tool-groups" aria-label="工具分类">
         <button
-          v-for="(g, i) in groups"
-          :key="g.title"
-          :aria-pressed="group === i"
-          @click="chooseGroup(i)"
+          v-for="g in groups"
+          :key="g"
+          :aria-pressed="group === g"
+          @click="group = g"
         >
-          {{ g.title }}
+          <Star v-if="g === '星标'" :size="14" fill="#ffce53" />{{ g }}
         </button>
-        <small>{{ matches.length + images.length }} 项</small>
+        <small role="status">{{ matches.length }} 项</small>
       </nav>
-      <div class="tiles">
-        <button
-          v-for="t in matches"
-          :key="t.id"
-          :data-tool="t.id"
-          class="tile"
-          :style="{ background: t.color }"
-          @click="select(t)"
-        >
-          <component :is="t.icon" :size="30" /><b>{{ t.name }}</b
-          ><small>{{ t.hint }}</small>
-        </button>
-        <button
-          v-for="t in images"
-          :key="t.id"
-          :data-tool="t.id"
-          class="tile"
-          :style="{ background: t.color }"
-          @click="openStudio(t.id)"
-        >
-          <component :is="t.icon" :size="30" /><b>{{ t.name }}</b
-          ><small>{{ t.hint }}</small>
-        </button>
+      <div v-if="matches.length" class="tiles">
+        <div v-for="t in matches" :key="t.id" class="tool-entry">
+          <button
+            :data-tool="t.id"
+            class="tile"
+            :style="{ background: t.color }"
+            @click="launch(t)"
+          >
+            <component :is="t.icon" :size="30" />
+            <b>{{ t.name }}</b>
+            <small>{{ t.hint }}</small>
+          </button>
+          <button
+            class="pin"
+            :data-pin="t.id"
+            :aria-label="(pins.has(t.id) ? '取消星标 ' : '星标 ') + t.name"
+            :title="pins.has(t.id) ? '取消星标' : '星标并置顶'"
+            :aria-pressed="pins.has(t.id)"
+            @click="togglePin(t.id)"
+          >
+            <Star :size="18" :fill="pins.has(t.id) ? '#ffca35' : 'none'" />
+          </button>
+        </div>
       </div>
-      <p v-if="!matches.length && !images.length" class="none">
-        没找到这个工具。<button @click="filter = ''">显示全部</button>
-      </p>
+      <div v-else class="none" role="status">
+        <template v-if="!filter.trim()">
+          <Star :size="32" fill="#ffdc72" />
+          <b>还没有星标工具</b>
+          <span>点卡片右上角的星星，把常用工具排到前面。</span>
+          <button @click="group = '全部'">浏览全部工具</button>
+        </template>
+        <template v-else>
+          <SearchX :size="32" />
+          <b>{{
+            group === '全部'
+              ? '没有匹配的工具'
+              : '「' + group + '」中没有匹配的工具'
+          }}</b>
+          <button v-if="results.length" @click="group = '全部'">
+            查看全部 {{ results.length }} 个匹配项
+          </button>
+          <span v-else>试试更短的关键词，比如「图片」或「PDF」。</span>
+          <button @click="clearSearch">清空搜索</button>
+        </template>
+      </div>
       <small class="note">文本和图片仅在当前浏览器处理。</small>
     </template>
     <template v-else>
@@ -489,7 +561,7 @@ async function paste() {
   padding: clamp(12px, 2.8cqw, 22px);
 }
 header,
-header label {
+.lookup {
   display: flex;
   align-items: center;
 }
@@ -501,18 +573,31 @@ header {
 header h2 {
   margin: 0 auto 0 0;
 }
-header label {
+.lookup {
   position: relative;
-  width: min(34%, 216px);
+  width: min(43%, 250px);
 }
 header input {
   font-size: 14px;
-  padding: 7px 8px 7px 32px;
+  padding: 7px 35px 7px 32px;
 }
-header label svg {
+header input::-webkit-search-cancel-button {
+  appearance: none;
+}
+.lookup > svg {
   position: absolute;
   left: 10px;
   pointer-events: none;
+}
+.lookup button {
+  position: absolute;
+  right: 1px;
+  width: 34px;
+  height: 34px;
+  border-radius: 7px;
+}
+.lookup button:hover {
+  background: #e4ecf8;
 }
 .tasks {
   font-weight: 600;
@@ -536,8 +621,19 @@ header label svg {
   }
 }
 .none {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
   margin: 32px auto;
   text-align: center;
+}
+.none button {
+  font-weight: 600;
+  min-height: 34px;
+}
+.none span {
+  font-size: 14px;
+  color: #53627b;
 }
 .note {
   display: block;
@@ -550,6 +646,9 @@ header label svg {
   margin-bottom: 16px;
 }
 .tool-groups button {
+  gap: 4px;
+  min-height: 34px;
+  white-space: nowrap;
   border-radius: 18px;
   font-weight: 600;
   font-size: 14px;
@@ -569,15 +668,48 @@ header label svg {
 .tool-groups small {
   margin-left: auto;
 }
-@container (max-width:400px) {
+@container (max-width:500px) {
   .tool-groups small {
     display: none;
   }
   .tool-groups button {
     flex: 1;
     padding-inline: 0;
-    font-size: 13px;
+    font-size: clamp(13px, 3.8cqw, 14px);
   }
+}
+@container (max-width:390px) {
+  .tool-groups svg {
+    display: none;
+  }
+}
+.tool-entry {
+  position: relative;
+  min-width: 0;
+  display: grid;
+}
+.pin {
+  position: absolute;
+  right: 2px;
+  top: 2px;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  color: #354969;
+  opacity: 0.75;
+}
+.pin:hover,
+.pin:focus-visible,
+.pin[aria-pressed='true'] {
+  opacity: 1;
+  color: var(--ink);
+}
+.pin:hover,
+.pin:focus-visible {
+  background: #ffffff75;
+}
+.pin[aria-pressed='true'] svg {
+  filter: drop-shadow(0 1px 0 #ffffffa9);
 }
 .tile {
   min-width: 0;
@@ -596,9 +728,19 @@ header label svg {
   }
 }
 @container (max-width:480px) {
-  header label {
+  .lookup {
     order: 1;
     width: 100%;
+  }
+  header input {
+    font-size: 16px;
+  }
+  header {
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .tool-groups {
+    margin-bottom: 12px;
   }
   .tiles {
     gap: 10px;

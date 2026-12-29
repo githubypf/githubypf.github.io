@@ -10,6 +10,7 @@ import {
 } from './system'
 import {
   desk,
+  onDesktop,
   appMenu,
   addNote,
   info,
@@ -244,15 +245,7 @@ function shortcutMenu(item: Icon): Entry[] {
   ]
 }
 const icons = computed<Icon[]>(() => {
-  const list: Icon[] = [
-    ...apps.filter(
-      (a) =>
-        (a.desktop ||
-          (mobile.value && a.id === 'note' && !desk.pinned.includes('note'))) &&
-        !desk.hidden.includes(a.id),
-    ),
-    ...desk.folders,
-  ]
+  const list: Icon[] = [...apps.filter(onDesktop), ...desk.folders]
   if (desk.sort === 'name')
     list.sort((a, b) => a.title.localeCompare(b.title, 'zh-CN'))
   if (desk.sort === 'type')
@@ -620,8 +613,7 @@ h2 {
 }
 @media (max-width: 699px) and (min-height: 500px) {
   .shortcuts {
-    top: 29%;
-    max-height: min(53%, calc(71% - 164px));
+    max-height: calc(100% - var(--grid-top) - 164px);
     row-gap: clamp(0px, 1.3vh, 12px);
   }
   .shortcuts button {

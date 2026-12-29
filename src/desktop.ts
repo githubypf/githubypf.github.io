@@ -1,5 +1,13 @@
 import { reactive, ref, computed, watch } from 'vue'
-import { apps, currentGame, mobile, prefs, openApp, windows } from './system'
+import {
+  apps,
+  currentGame,
+  mobile,
+  prefs,
+  openApp,
+  windows,
+  type Application,
+} from './system'
 import { toast, copyLink, type Entry } from './context'
 import {
   Pin,
@@ -23,9 +31,11 @@ export type Note = {
   y?: number
 }
 export const colors = ['#fff2a9', '#ffcfc9', '#c9f3db', '#c6e7ff', '#e1d6ff']
+const appIds = new Set(apps.map((a) => a.id))
 const defaults = {
   pinned: apps.filter((a) => a.dock).map((a) => a.id),
   hidden: [] as string[],
+  added: [] as string[],
   positions: {} as Record<string, number>,
   sort: 'default',
   size: 1,
@@ -41,9 +51,16 @@ type Desktop = typeof defaults
 function decode(raw: string | null): Desktop {
   const saved = JSON.parse(raw || '{}')
   const data = { ...structuredClone(defaults), ...saved } as Desktop
-  for (const key of ['pinned', 'hidden', 'favorites'] as const) {
+  for (const key of ['pinned', 'hidden', 'added', 'favorites'] as const) {
     data[key] = Array.isArray(data[key])
-      ? [...new Set(data[key].filter((v) => typeof v === 'string'))]
+      ? [
+          ...new Set(
+            data[key].filter(
+              (v) =>
+                typeof v === 'string' && (key === 'favorites' || appIds.has(v)),
+            ),
+          ),
+        ]
       : [...defaults[key]]
   }
   data.notes = Array.isArray(data.notes)
@@ -65,6 +82,21 @@ function decode(raw: string | null): Desktop {
       typeof f.title === 'string' &&
       Array.isArray(f.ids),
   )
+  for (const folder of data.folders)
+    folder.ids = folder.ids.filter((id) => appIds.has(id))
+  const valid = new Set([...appIds, ...data.folders.map((f) => f.id)])
+  for (const id of Object.keys(data.positions))
+    if (!valid.has(id)) delete data.positions[id]
+  // Upgrade a stock dock once. Keep custom pins and hand-placed shortcuts.
+  if (!Array.isArray(saved.added)) {
+    if (
+      data.pinned.join(',') === 'about,blog,tools,games,note,terminal,settings'
+    )
+      data.pinned = [...defaults.pinned]
+    data.added = apps
+      .filter((a) => !a.desktop && a.id in data.positions)
+      .map((a) => a.id)
+  }
   return data
 }
 function load() {
@@ -126,7 +158,7 @@ function merge(remote: Desktop) {
     if (same(desk[field], baseline[field]))
       Object.assign(merged, { [field]: remote[field] })
   }
-  for (const field of ['pinned', 'hidden', 'favorites'] as const) {
+  for (const field of ['pinned', 'hidden', 'added', 'favorites'] as const) {
     merged[field] = mergeIds(baseline[field], desk[field], remote[field])
   }
   merged.folders = mergeFolders(remote.folders)
@@ -276,6 +308,22 @@ export const dock = computed(() =>
   apps.filter((a) => desk.pinned.includes(a.id) || windows[a.id]),
 )
 export const info = ref('')
+export function onDesktop(app: Application) {
+  return (
+    !desk.hidden.includes(app.id) &&
+    (!!app.desktop || desk.added.includes(app.id))
+  )
+}
+export function toggleShortcut(app: Application) {
+  const id = app.id
+  if (app.desktop) toggle(desk.hidden, id)
+  else {
+    const show = !onDesktop(app)
+    desk.hidden = desk.hidden.filter((value) => value !== id)
+    if (show !== desk.added.includes(id)) toggle(desk.added, id)
+  }
+  if (onDesktop(app)) desk.icons = true
+}
 export function appMenu(id: string, inDock = false): Entry[] {
   const app = apps.find((a) => a.id === id)!
   const pinned = desk.pinned.includes(id)
@@ -310,14 +358,11 @@ export function appMenu(id: string, inDock = false): Entry[] {
     icon: pinned ? PinOff : Pin,
     action: () => toggle(desk.pinned, id),
   })
-  if (app.desktop || (mobile.value && id === 'note')) {
-    const hidden = desk.hidden.includes(id)
-    items.push({
-      label: hidden ? '显示在桌面' : '从桌面隐藏',
-      icon: hidden ? Eye : EyeOff,
-      action: () => toggle(desk.hidden, id),
-    })
-  }
+  items.push({
+    label: onDesktop(app) ? '从桌面隐藏' : '显示在桌面',
+    icon: onDesktop(app) ? EyeOff : Eye,
+    action: () => toggleShortcut(app),
+  })
   items.push(
     {
       label: '复制应用链接',
@@ -336,6 +381,7 @@ export function resetLayout() {
   prefs.bounds = {}
   desk.positions = {}
   desk.hidden = []
+  desk.added = []
   desk.sort = 'default'
   desk.size = 1
   desk.icons = true

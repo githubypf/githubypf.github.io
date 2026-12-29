@@ -13,14 +13,7 @@ import {
   shade,
   changeCoat,
 } from './outing/trip'
-import {
-  found,
-  complete,
-  ripe,
-  visitGarden,
-  visitFlowers,
-  wearingHat,
-} from './adventure'
+import { found, ripe, visitGarden, visitFlowers, wearingHat } from './adventure'
 import { visitors } from './games/flowers/garden'
 import { openBook } from './passport/pages'
 import { visitFair } from './fair/ticket'
@@ -83,13 +76,12 @@ const showInvite = computed(
     !mobile.value &&
     !message.value &&
     prefs.petHints &&
-    (ripe.value > 0 || visitors.value > 0 || mailReady.value || !sleep.value),
+    (ripe.value > 0 || visitors.value > 0 || mailReady.value),
 )
 function followInvite() {
   if (mailReady.value) return goOut('mail')
   if (visitors.value) return visitFlowers()
   if (ripe.value) return visitGarden()
-  openBook(complete.value ? 'tickets' : 'stamps')
 }
 function play() {
   if (moved) return
@@ -351,12 +343,6 @@ onUnmounted(() => {
     <template v-else-if="visitors"><Flower2 :size="17" />蝴蝶来啦</template>
     <template v-else-if="ripe"
       ><Carrot :size="17" fill="#ffb461" />{{ ripe }} 株菜熟啦</template
-    >
-    <template v-else-if="complete"><Pixel name="outing" />抽张车票</template>
-    <template v-else
-      ><Pixel name="treasure" />{{
-        found.length ? '继续寻宝' : '一起寻宝'
-      }}</template
     >
     <ChevronRight :size="14" />
   </button>

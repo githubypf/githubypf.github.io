@@ -11,9 +11,7 @@ import {
 import {
   Search,
   Flower2,
-  Wifi,
   WifiOff,
-  BatteryFull,
   Maximize,
   Minimize,
   ChevronDown,
@@ -42,10 +40,10 @@ import { closeApp, desk } from './desktop'
 import { picture } from './wallpaper'
 import { landscape, clockOpen } from './scenery'
 import { launchPath } from './navigation'
-import { openBook } from './passport/pages'
+import { pinnedDate } from './dates/state'
 import { visitors } from './games/flowers/garden'
 import { popup, toast } from './context'
-import { followProgress, ripe, visitFlowers } from './adventure'
+import { followProgress, ripe, visitFlowers, visitGarden } from './adventure'
 import GiftNotice from './GiftNotice.vue'
 import { syncTrip, mailReady, goOut } from './outing/trip'
 import { focusBadge, timer as focusTimer } from './focus/timer'
@@ -301,30 +299,24 @@ function drag(e: PointerEvent, id: string, size = false) {
       <button class="brand" @click="home" title="显示桌面">
         <img src="/icon.svg" width="23" alt="" /> YPF OS
       </button>
-      <button @click="toggle('apps')">应用 <ChevronDown :size="14" /></button>
-      <button class="wide" @click="launch('settings')">设置</button>
-      <button class="wide" @click="launch('about')">关于</button>
+      <button @click="toggle('apps')" :aria-expanded="menu === 'apps'">
+        应用 <ChevronDown :size="14" />
+      </button>
       <button
-        v-if="mobile && prefs.petHints"
+        v-if="mobile && prefs.petHints && (mailReady || visitors || ripe)"
         class="quest"
         @click="
-          mailReady
-            ? goOut('mail')
-            : visitors
-              ? visitFlowers()
-              : openBook('stamps')
+          mailReady ? goOut('mail') : visitors ? visitFlowers() : visitGarden()
         "
         :title="
-          mailReady ? '有新的旅行来信' : visitors ? '蝴蝶来啦' : '打开寻宝册'
+          mailReady ? '有新的旅行来信' : visitors ? '蝴蝶来啦' : '打开菜园'
         "
         :aria-label="
           mailReady
             ? '有新的旅行来信'
             : visitors
               ? '花圃里有 ' + visitors + ' 只蝴蝶'
-              : ripe
-                ? '打开寻宝册，' + ripe + ' 株菜可收获'
-                : '打开寻宝册'
+              : ripe + ' 株菜可收获'
         "
       >
         <template v-if="mailReady"
@@ -335,8 +327,7 @@ function drag(e: PointerEvent, id: string, size = false) {
           ><i>{{ visitors }}</i></template
         >
         <template v-else
-          ><Pixel name="treasure" /><span>寻宝</span
-          ><i v-if="ripe">{{ ripe }}</i></template
+          ><Pixel name="treasure" /><span>菜园</span><i>{{ ripe }}</i></template
         >
       </button>
       <span class="space"></span>
@@ -350,8 +341,13 @@ function drag(e: PointerEvent, id: string, size = false) {
       >
         <Square :size="15" />{{ opened.length }}
       </button>
-      <button title="搜索应用 (Ctrl + K)" @click="toggle('search')">
-        <Search />
+      <button
+        class="bar-search"
+        aria-label="搜索应用、工具和文章"
+        title="搜索应用、工具和文章 (Ctrl + K)"
+        @click="toggle('search')"
+      >
+        <Search /><span class="wide">搜索</span><kbd class="wide">Ctrl K</kbd>
       </button>
       <button
         v-if="documentSupported"
@@ -361,10 +357,9 @@ function drag(e: PointerEvent, id: string, size = false) {
       >
         <Minimize v-if="full" /><Maximize v-else />
       </button>
-      <span class="status" :title="online ? '在线' : '离线'"
-        ><Wifi v-if="online" /><WifiOff v-else
+      <span v-if="!online" class="status" title="离线" aria-label="离线"
+        ><WifiOff
       /></span>
-      <BatteryFull class="wide battery" aria-hidden="true" />
       <button
         v-if="focusBadge"
         class="timer-badge"
@@ -393,6 +388,15 @@ function drag(e: PointerEvent, id: string, size = false) {
         @click="launch('journal')"
       >
         {{ date }}
+      </button>
+      <button
+        v-if="pinnedDate"
+        class="date-link"
+        @click="launch('dates')"
+        :title="pinnedDate.title + ' · ' + pinnedDate.label"
+      >
+        <Pixel name="dates" /><span>{{ pinnedDate.title }}</span
+        ><b>{{ pinnedDate.label }}</b>
       </button>
     </div>
     <Stickies />
@@ -551,12 +555,56 @@ function drag(e: PointerEvent, id: string, size = false) {
   color: white;
   pointer-events: auto;
 }
+.clock .date-link {
+  display: flex;
+  margin: 11px auto 0;
+  padding: 5px 12px 5px 9px;
+  max-width: min(250px, 85vw);
+  border: 1px solid #fff9;
+  border-radius: 20px;
+  background: #fff9eede;
+  box-shadow: 0 2px 6px #143c7730;
+  color: #23395a;
+  font-size: 13px;
+  font-weight: 600;
+}
+.date-link:hover {
+  background: #fff;
+}
+.date-link .pixel {
+  width: 20px;
+}
+.date-link span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.date-link b {
+  color: #9e3b4e;
+}
+.bar-search kbd {
+  padding: 1px 5px;
+  border: 1px solid #27446736;
+  border-radius: 4px;
+  font: 12px system-ui;
+}
+@media (min-width: 700px) and (min-height: 500px) {
+  .bar .bar-search {
+    height: 28px;
+    gap: 7px;
+    background: #ffffff54;
+    border: 1px solid #22467117;
+    border-radius: 9px;
+  }
+  .bar .bar-search:hover {
+    background: #fff9;
+  }
+}
 .clock small {
   position: absolute;
   color: white;
   font: 14px var(--pixel);
   right: -36px;
-  top: 15%;
+  top: 12px;
   text-shadow: 1px 2px #28539688;
 }
 .snap {

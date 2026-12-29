@@ -19,6 +19,7 @@ import StorySecret from './StorySecret.vue'
 import { stories, type Story } from '../adventure'
 import Books from '../blog/Books.vue'
 import { useReading } from '../blog/reading'
+import { posts } from '../blog/posts'
 import { launchPath } from '../navigation'
 import { seedCard } from '../tools/card/handoff'
 import { showQR } from '../tools/qr/request'
@@ -58,23 +59,6 @@ function postMenu(p: (typeof posts)[number]): Entry[] {
     },
   ]
 }
-const files = import.meta.glob('../posts/*.md', {
-  query: '?raw',
-  import: 'default',
-  eager: true,
-}) as Record<string, string>
-const posts = Object.entries(files)
-  .map(([file, text]) => {
-    const [title, ...body] = text.trim().split('\n')
-    return {
-      text,
-      slug: encodeURIComponent(file.split('/').pop()!.slice(0, -3)),
-      title: title.replace(/^#\s*/, ''),
-      date: file.split('/').pop()!.slice(0, 10),
-      body: body.join('\n').trim(),
-    }
-  })
-  .sort((a, b) => b.date.localeCompare(a.date))
 const current = ref<(typeof posts)[number]>()
 // Resolve a deep link before the reading watcher needs the mounted viewport.
 route()

@@ -113,10 +113,6 @@ a {
   width: 18px;
   stroke-width: 2.4;
 }
-.bar .battery {
-  width: 23px;
-  margin: 0 8px 0 3px;
-}
 .bar time {
   font-variant-numeric: tabular-nums;
   margin-right: 7px;
@@ -564,13 +560,32 @@ small,
     margin-right: 3px;
   }
   .clock {
-    top: 13%;
+    top: var(--clock-top);
   }
   .clock strong {
-    font-size: 11vw;
+    font-size: var(--clock-size);
+  }
+  .clock > button:first-child {
+    display:flex;
+    margin-inline:auto;
+  }
+  .clock .today-link {
+    margin-top:8px;
+    line-height:24px;
+  }
+  .desktop {
+    --clock-top: clamp(54px, 11dvh, 114px);
+    --clock-size: min(11vw, 6.1dvh);
+    --grid-top: max(29dvh, calc(var(--clock-top) + 1.2 * var(--clock-size) + 54px));
+  }
+  .desktop:has(.date-link) {
+    --grid-top: max(31dvh, calc(var(--clock-top) + 1.2 * var(--clock-size) + 94px));
+  }
+  .desktop:not(:has(.clock)) {
+    --grid-top: clamp(64px, 12dvh, 118px);
   }
   .shortcuts {
-    top: 33%;
+    top: var(--grid-top);
     left: 5%;
     width: 90%;
     display: grid;

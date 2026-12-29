@@ -135,6 +135,10 @@ for (const item of shortcuts) {
   paths.set('#/app/' + (parent ? parent + '/' : '') + item.id, item.run)
 }
 paths.set('#/app/fair', () => visitFair())
+paths.set('#/app/plan', () => {
+  history.replaceState(null, '', '#/app/tools')
+  openApp('tools')
+})
 paths.set('#/app/treasure', () => openBook('stamps'))
 paths.set('#/app/news', () => {
   newsTab.value = 'daily'

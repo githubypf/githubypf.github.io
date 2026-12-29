@@ -6,7 +6,9 @@ import {
   ChevronRight,
   Download,
   ExternalLink,
+  Grid2x2,
 } from 'lucide-vue-next'
+import { limit, sendToCollage } from '../tools/collage/handoff'
 const props = defineProps<{ active: boolean }>()
 const originals = import.meta.glob('../photos/*.{png,jpg,jpeg,webp}', {
   eager: true,
@@ -42,6 +44,25 @@ const index = ref(-1),
 const photo = computed(() => photos[index.value])
 const album = ref<HTMLDivElement>(),
   back = ref<HTMLButtonElement>()
+const choosing = ref(false)
+const chosen = ref<number[]>([])
+function toggleSelection() {
+  choosing.value = !choosing.value
+  chosen.value = []
+}
+function select(i: number) {
+  if (!choosing.value) return show(i)
+  const at = chosen.value.indexOf(i)
+  if (at >= 0) chosen.value.splice(at, 1)
+  else if (chosen.value.length < limit) chosen.value.push(i)
+}
+function collage() {
+  if (!chosen.value.length) return
+  sendToCollage(
+    chosen.value.map((i) => ({ name: photos[i].title, url: photos[i].url })),
+  )
+  toggleSelection()
+}
 function show(i: number) {
   if (i === index.value) return
   const opening = index.value < 0
@@ -56,18 +77,25 @@ function step(n: number) {
 function overview() {
   const last = index.value
   index.value = -1
-  nextTick(() => album.value?.querySelectorAll('button')[last]?.focus())
+  nextTick(() =>
+    album.value
+      ?.querySelectorAll<HTMLButtonElement>('.prints button')
+      [last]?.focus(),
+  )
 }
 function key(e: KeyboardEvent) {
   if (
     !props.active ||
-    !photo.value ||
     e.altKey ||
     e.ctrlKey ||
     e.metaKey ||
     document.querySelector('dialog[open]')
   )
     return
+  if (!photo.value) {
+    if (choosing.value && e.key === 'Escape') toggleSelection()
+    return
+  }
   if (e.key === 'Escape') overview()
   else if (e.key === 'ArrowLeft') step(-1)
   else if (e.key === 'ArrowRight') step(1)
@@ -91,12 +119,32 @@ onUnmounted(() => window.removeEventListener('keydown', key))
 </script>
 <template>
   <div v-if="!photo" class="album" ref="album">
-    <header>
-      <h2>我的相册</h2>
-      <span>{{ photos.length }} 张图片</span>
+    <header :class="{ choosing }">
+      <h2>{{ choosing ? '选择照片' : '我的相册' }}</h2>
+      <button class="collage" @click="toggleSelection">
+        <Grid2x2 v-if="!choosing" :size="15" />{{ choosing ? '取消' : '拼贴' }}
+      </button>
+      <button
+        class="make"
+        v-if="choosing"
+        :disabled="!chosen.length"
+        @click="collage"
+      >
+        去拼贴 ({{ chosen.length }})
+      </button>
+      <span v-else>{{ photos.length }} 张图片</span>
     </header>
-    <div class="prints">
-      <button v-for="(item, i) in photos" :key="item.file" @click="show(i)">
+    <div class="prints" :class="{ choosing }">
+      <button
+        v-for="(item, i) in photos"
+        :key="item.file"
+        @click="select(i)"
+        :aria-pressed="choosing ? chosen.includes(i) : undefined"
+        :disabled="choosing && chosen.length >= limit && !chosen.includes(i)"
+      >
+        <strong v-if="choosing" aria-hidden="true">{{
+          chosen.indexOf(i) + 1 || ''
+        }}</strong>
         <img :src="item.thumb" :alt="item.title" decoding="async" />
         <span
           ><small>{{ String(i + 1).padStart(2, '0') }}</small
@@ -188,8 +236,74 @@ h2 {
   margin: 0;
 }
 .album header {
-  justify-content: space-between;
   margin-bottom: 12px;
+  gap: 8px;
+  background: #fffaf1;
+}
+.album header.choosing {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  box-shadow:
+    0 -18px 0 4px #fffaf1,
+    0 4px 0 4px #fffaf1;
+}
+.album header button {
+  padding: 5px 10px;
+  font-size: 13px;
+  min-height: 34px;
+  gap: 5px;
+  border-radius: 8px;
+  color: #70432b;
+  background: #ffe9c9;
+}
+.album header .make {
+  margin-left: auto;
+  font-weight: bold;
+  color: #283650;
+  background: #ffd36b;
+}
+.album header button:hover:enabled {
+  filter: brightness(0.95);
+}
+.album header span {
+  margin-left: auto;
+}
+.prints.choosing {
+  width: min(100%, calc((100cqh - 155px) * 1.18));
+}
+.prints button {
+  position: relative;
+}
+.prints button[aria-pressed='true'] {
+  background: #fff0c1;
+  box-shadow:
+    2px 3px #29334b,
+    inset 0 0 0 3px #ffc341;
+}
+.prints strong {
+  position: absolute;
+  top: 11px;
+  right: 11px;
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  font-size: 14px;
+  border: 2px solid #29334b;
+  background: #fffc;
+}
+.prints strong:not(:empty) {
+  background: #ffcf61;
+}
+@container (max-width:320px) {
+  .album header h2 {
+    font-size: 16px;
+  }
+  .album header button {
+    padding-inline: 7px;
+  }
 }
 .album header span {
   font-size: 13px;
