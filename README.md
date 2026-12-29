@@ -35,6 +35,9 @@ Vue 3、TypeScript 和 Vite 构建的像素风个人桌面。所有应用都在�
 
 ## 游戏中心
 
+- **晴天菜园** 是站内的像素种菜游戏。选种子后点空地播种，再点浇水可让剩余时间减半。收获时自动卖出，按订单奖励金币，点击带锁的地块依次扩地。进度存在当前浏览器的 `ypf-garden-v1`，按成熟时间计算离线生长，清理站点数据会丢失进度。作物和订单配置见 `src/games/garden.ts`。
+- **四季小农场** 通过沙箱 iframe 按需加载 [wangzifan396-wzf 的原作](https://wangzifan396-wzf.github.io/mini-browser-games/pocket-farm.html)，[项目地址](https://github.com/wangzifan396-wzf/mini-browser-games)。可用性取决于原站。浏览器限制第三方存储或弹窗时，可点「原站打开」。内嵌和原站的存档可能相互独立，切换前请通过「存档码」备份。
+
 [打开游戏中心](https://githubypf.github.io/#/app/games)。打地鼠每局 30 秒，切换窗口自动暂停，最高分仅保存在当前浏览器。井字棋支持人机和同屏双人。像素找色共 12 关，每轮有三颗心。点亮星灯共 9 关，提示会标出下一步可以点的格子。此外还可以玩像素贪吃蛇和记忆翻牌。
 
 新增游戏可在 `src/games/` 编写 Vue 组件，在 `src/apps/Games.vue` 注册标题、玩法简介和组件，在 `src/games/Cover.vue` 添加封面。限时游戏可参考 `Moles.vue` 使用 active 属性管理暂停，并在离开时释放定时器。

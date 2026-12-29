@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import { ArrowLeft, Gamepad2 } from 'lucide-vue-next'
+import { defineAsyncComponent, ref } from 'vue'
+import { ArrowLeft, ExternalLink, Gamepad2 } from 'lucide-vue-next'
 import Snake from './Snake.vue'
 import Pairs from './Pairs.vue'
 import Colors from '../games/Colors.vue'
@@ -9,7 +9,22 @@ import TicTac from '../games/TicTac.vue'
 import Moles from '../games/Moles.vue'
 import Cover from '../games/Cover.vue'
 defineProps<{ active: boolean }>()
+const valley =
+  'https://wangzifan396-wzf.github.io/mini-browser-games/pocket-farm.html'
 const games = [
+  {
+    title: '晴天菜园',
+    hint: '随手种菜，离线生长',
+    color: '#fff0b6',
+    component: defineAsyncComponent(() => import('../games/Garden.vue')),
+    art: 'garden',
+  },
+  {
+    title: '四季小农场',
+    hint: '四季轮作，经营农庄',
+    color: '#cdeee6',
+    art: 'valley',
+  },
   {
     title: '打地鼠',
     hint: '30 秒手速挑战',
@@ -56,7 +71,10 @@ const games = [
 const index = ref(-1)
 </script>
 <template>
-  <div class="arcade-panel">
+  <div
+    class="arcade-panel"
+    :class="{ embedded: games[index]?.art === 'valley' }"
+  >
     <template v-if="index < 0">
       <div class="heading">
         <Gamepad2 :size="26" />
@@ -80,8 +98,34 @@ const index = ref(-1)
       <div class="crumb">
         <button @click="index = -1"><ArrowLeft :size="18" />游戏中心</button> /
         <b>{{ games[index].title }}</b>
+        <a
+          v-if="games[index].art === 'valley'"
+          :href="valley"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          原站打开 <ExternalLink :size="14" />
+        </a>
       </div>
-      <component :is="games[index].component" :active="active" />
+      <template v-if="games[index].art === 'valley'">
+        <iframe
+          :src="valley"
+          title="四季小农场：溪谷年鉴"
+          referrerpolicy="no-referrer"
+          sandbox="allow-scripts allow-same-origin"
+        />
+        <small
+          >来自
+          <a
+            href="https://github.com/wangzifan396-wzf/mini-browser-games"
+            target="_blank"
+            rel="noopener noreferrer"
+            >wangzifan396-wzf</a
+          >
+          · 换浏览器或去原站前，请先导出存档码。</small
+        >
+      </template>
+      <component v-else :is="games[index].component" :active="active" />
     </template>
   </div>
 </template>
@@ -100,6 +144,43 @@ const index = ref(-1)
 }
 .heading h2 {
   margin: 0;
+}
+.embedded {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 0;
+}
+.embedded .crumb {
+  margin: 0;
+  padding: 10px 12px;
+  font-size: clamp(13px, 3.8cqw, 15px);
+  gap: 6px;
+}
+.embedded .crumb a {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.embedded iframe {
+  width: 100%;
+  flex: 1;
+  border: none;
+  background: #14241c;
+}
+.embedded small {
+  padding: 5px 10px;
+  font-size: 12px;
+  text-align: center;
+}
+.embedded a {
+  color: #295887;
+}
+@container (min-width: 700px) {
+  .tiles {
+    grid-template-columns: repeat(4, 1fr);
+  }
 }
 .heading small {
   font-weight: bold;

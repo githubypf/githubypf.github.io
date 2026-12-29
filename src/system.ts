@@ -72,6 +72,8 @@ export const apps: Application[] = [
     id: 'games',
     title: '游戏中心',
     icon: 'games',
+    width: 900,
+    height: 660,
     desktop: true,
     dock: true,
     component: defineAsyncComponent(() => import('./apps/Games.vue')),

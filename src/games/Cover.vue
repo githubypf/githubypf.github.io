@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import MoleArt from './MoleArt.vue'
+import Sprout from './Sprout.vue'
+import Cottage from './Cottage.vue'
 defineProps<{ kind: string }>()
 const colors = [
   '#ef675c',
@@ -19,7 +21,22 @@ const colors = [
       ><Pixel name="games" /><Pixel name="mac"
     /></template>
     <svg v-else viewBox="0 0 120 64" shape-rendering="crispEdges">
-      <g v-if="kind === 'moles'">
+      <g v-if="kind === 'garden' || kind === 'valley'">
+        <path
+          fill="#6eb153"
+          d="M13 54h94v3H13ZM19 54v-5h-3v-5h3v3h3v4h2v-7h4v10Zm72 0v-8h3v4h3v-9h3v7h4v3h-4v3Z"
+        />
+        <path
+          fill="#f3a332"
+          d="M20 17h3v-4h3v4h4v3h-4v4h-3v-4h-3ZM90 10h3V6h3v4h3v3h-3v4h-3v-4h-3Z"
+        />
+        <Cottage v-if="kind === 'valley'" x="25" y="1" width="70" height="56" />
+        <template v-else>
+          <Sprout crop="番茄" x="48" y="15" width="43" height="43" />
+          <Sprout crop="胡萝卜" x="23" y="3" width="54" height="54" />
+        </template>
+      </g>
+      <g v-else-if="kind === 'moles'">
         <path
           fill="#77c461"
           d="M7 47h4v-9h3v7h4v-4h3v10H7ZM94 46h6V36h3v7h3v-4h3v12H94ZM16 54h9v3h-9ZM88 56h9v3h-9Z"
