@@ -1,21 +1,23 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { weather } from './weather'
+import DecorArt from './DecorArt.vue'
+defineProps<{ decor: number[] }>()
+const sky = computed(
+  () =>
+    ({
+      clear: ['#82d8fa', '#bff0ff', '#699dc9', '#70b58c', '#a5d956', '#fffdf3'],
+      rain: ['#709bbb', '#bfdae3', '#628398', '#52917f', '#77b393', '#e1eef4'],
+      dusk: ['#ec8e90', '#ffc376', '#ac7289', '#766b88', '#939b52', '#ffdaab'],
+      night: ['#282953', '#494c82', '#343964', '#304b61', '#396266', '#666ba4'],
+      snow: ['#93bfda', '#e1f4ff', '#a2bad9', '#87b1b8', '#f6fbff', '#f2fcff'],
+    })[weather.value],
+)
+</script>
 <template>
   <svg aria-hidden="true" viewBox="0 0 320 128" shape-rendering="crispEdges">
     <!-- Wallpaper, wainscot and floorboards -->
-    <path fill="#ffe4ab" d="M0 0H320V128H0Z" />
-    <g
-      v-for="i in 20"
-      :key="i"
-      :transform="'translate(' + (i - 1) * 16 + ' 0)'"
-    >
-      <path fill="#ffefc2" d="M0 0h8v79H0Z" />
-      <path
-        v-for="y in [5, 23, 41, 59]"
-        :key="y"
-        :transform="'translate(9 ' + y + ')'"
-        fill="#edb984"
-        d="M2 0h2v2h2v2H4v2H2V4H0V2h2Z"
-      />
-    </g>
+    <DecorArt :category="0" :variant="decor[0]" width="320" height="70" />
     <path fill="#ba6b42" d="M0 70H320V128H0Z" />
     <path fill="#86472c" d="M0 70H320V73H0ZM0 85H320V90H0Z" />
     <path fill="#eea059" d="M0 72H320V74H0ZM0 85H320V87H0Z" />
@@ -45,28 +47,49 @@
     <!-- Mountain view and checked curtains -->
     <path fill="#9b5633" d="M83 3H237V65H83Z" />
     <path fill="#d88a4a" d="M86 5H234V62H86Z" />
-    <path fill="#82d8fa" d="M89 8h142v52H89Z" />
-    <path fill="#bff0ff" d="M89 27H231V46H89Z" />
+    <path :fill="sky[0]" d="M89 8h142v52H89Z" />
+    <path :fill="sky[1]" d="M89 27H231V46H89Z" />
     <path
+      v-if="weather !== 'rain' && weather !== 'snow'"
       fill="#fff19b"
       d="M171 12h8v2h3v3h2v6h-3v3h-10v-2h-3v-4h-1v-4h2v-2h2Z"
     />
     <path
-      fill="#fffdf3"
+      :fill="sky[5]"
       d="M103 20h8v-3h5v-4h12v3h4v4h9v4h-38Zm84 4h6v-4h7v-4h10v4h5v4h8v4h-36Z"
     />
     <path
-      fill="#699dc9"
+      :fill="sky[2]"
       d="M90 29h14v4h11v4h8v3h11v-4h7v-4h6v-4h7v-4h7v2h5v5h5v5h9v-3h7v-3h9v4h8v4h26v19H90Z"
     />
     <path
-      fill="#70b58c"
+      :fill="sky[3]"
       d="M90 36h18v2h10v4h11v3h16v-4h11v-4h18v4h7v4h10v-4h13v-3h26v21H90Z"
     />
     <path
-      fill="#a5d956"
+      :fill="sky[4]"
       d="M90 46h24v4h15v3h18v-3h19v-3h21v3h13v-4h30v14H90Z"
     />
+    <g v-if="weather === 'night'" fill="#ffefc6">
+      <path fill="#282953" d="M174 12h8v3h3v7h-7v-2h-4Z" />
+      <path
+        d="M103 10h2v2h-2Zm12 15h2v2h-2Zm15-14h2v2h-2Zm20 4h2v2h-2Zm48-4h2v2h-2Zm8 16h2v2h-2Z"
+      />
+    </g>
+    <g v-if="weather === 'rain' || weather === 'snow'" fill="#fff">
+      <path
+        v-for="i in 24"
+        :key="i"
+        :transform="
+          'translate(' +
+          (95 + ((i * 17) % 123)) +
+          ' ' +
+          (9 + ((i * 13) % 43)) +
+          ')'
+        "
+        :d="weather === 'snow' ? 'M0 0h2v2H0Z' : 'M0 0h1v5H0Z'"
+      />
+    </g>
     <path fill="#ad6137" d="M157 6h6v55h-6ZM88 33h144v4H88Z" />
     <path fill="#f3af6a" d="M159 6h3v55h-3ZM88 34h144v2H88Z" />
     <path fill="#ffd691" d="M80 60h160v3H80Z" />
@@ -94,7 +117,7 @@
       <path fill="#9d4432" d="M72 2h48v3H72Z" />
     </g>
     <!-- Books, clock and little framed print -->
-    <g transform="translate(6 10)">
+    <g class="books" transform="translate(6 10)">
       <path fill="#995335" d="M0 22h58v6h-5v5h-4v-5H9v5H5v-5H0Z" />
       <path fill="#f29851" d="M0 22h58v3H0Z" />
       <path fill="#bc4c38" d="M5 6h6v16H5Zm11-4h7v20h-7Z" />
@@ -109,50 +132,61 @@
       <path fill="#4a8f53" d="M45 15v-5h-6V6h5v2h2V1h4v9h2V6h5v5h-6v5Z" />
       <path fill="#fffef0" d="M40 14h14v3h-2v5H42v-5h-2Z" />
     </g>
-    <g transform="translate(280 22)">
+    <g class="clock" transform="translate(280 22)">
       <circle r="16" fill="#844537" />
       <circle r="14" fill="#ce7851" />
       <circle r="11" fill="#fffbda" />
       <path fill="#63402c" d="M-1 0v-7h2v6h6v2h-8Z" />
     </g>
-    <path fill="#b87243" d="M251 38h24v23h-24Z" />
-    <path fill="#fff4d8" d="M253 40h20v19h-20Z" />
-    <path fill="#6ba77b" d="M255 54h3v-5h3v-4h3v6h3v-2h2v4h2v4h-16Z" />
-    <path fill="#ffaf4f" d="M266 43h4v4h-4Z" />
-    <!-- Rug and cushions -->
-    <path
-      fill="#b66d40"
-      d="M63 86h190v4h22v8h8v14h-7v6h-17v4H57v-4H43v-7h-8V99h10v-8h18Z"
+    <DecorArt
+      class="print"
+      :category="3"
+      :variant="decor[3]"
+      x="246"
+      y="38"
+      width="32"
+      height="30"
     />
-    <path
-      fill="#3c8582"
-      d="M64 85h189v4h21v8h7v13h-7v6h-16v4H58v-4H44v-7h-7V99h10v-8h17Z"
+    <DecorArt
+      :category="1"
+      :variant="decor[1]"
+      x="34"
+      y="84"
+      width="250"
+      height="40"
     />
-    <path
-      fill="#9ed7ae"
-      d="M65 87h186v4h20v8h7v9h-7v6h-15v4H60v-4H47v-7h-7v-7h10v-7h15Z"
-    />
-    <path
-      fill="#ffefbe"
-      d="M80 89h157v5h28v5h7v8h-7v5h-28v4H79v-4H54v-5h-7v-7h8v-6h25Z"
-    />
-    <path
-      fill="#73b9a2"
-      d="M84 91h151v5h27v4h6v6h-6v4h-27v4H81v-4H56v-4h-5v-5h6v-5h27Z"
-    />
-    <path fill="#508575" d="M78 101h67v6H78Zm97 0h67v6h-67Z" />
-    <path fill="#b45336" d="M3 73h8v-7h37v6h7v9h5v15h-5v5H7v-4H3Z" />
-    <path fill="#ff925b" d="M5 74h9v-5h31v6h7v12h5v7h-5v4H8v-5H5Z" />
-    <path fill="#ffcd75" d="M9 85h8v-5h23v4h8v5h-6v4H14v-3H9Z" />
-    <path fill="#a45b3a" d="M284 78h26v9h-4v12h-17V87h-5Z" />
-    <path fill="#ed804f" d="M286 80h22v5h-22Zm5 8h13v9h-13Z" />
-    <path
-      fill="#377651"
-      d="M295 79V69h-13v-4h-4V55h10v3h6V46h4v-6h8v16h-5v13h4v-7h10v11h-8v4h-6v2Z"
-    />
-    <path
-      fill="#8abc53"
-      d="M280 57h7v3h5v5h-7v-4h-5Zm17-9h3v-6h4v10h-4v4h-3Zm9 19h6v-3h2v6h-8Z"
+    <g class="pillow">
+      <path fill="#b45336" d="M3 73h8v-7h37v6h7v9h5v15h-5v5H7v-4H3Z" />
+      <path fill="#ff925b" d="M5 74h9v-5h31v6h7v12h5v7h-5v4H8v-5H5Z" />
+      <path fill="#ffcd75" d="M9 85h8v-5h23v4h8v5h-6v4H14v-3H9Z" />
+    </g>
+    <DecorArt
+      class="plant"
+      :category="2"
+      :variant="decor[2]"
+      x="276"
+      y="38"
+      width="42"
+      height="62"
     />
   </svg>
 </template>
+<style scoped>
+@container (max-width:540px) {
+  .clock {
+    display: none;
+  }
+  .books {
+    transform: translate(42px, 11px) scale(0.5);
+  }
+  .pillow {
+    transform: translate(34px, 10px) scale(0.86);
+  }
+  .plant {
+    transform: translateX(-36px);
+  }
+  .print {
+    transform: translate(-1px, -32px);
+  }
+}
+</style>

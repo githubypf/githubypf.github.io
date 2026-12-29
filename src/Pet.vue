@@ -174,9 +174,12 @@ function menu(): Entry[] {
       label: '去山湖玩',
       icon: Mountain,
       children: [
+        { label: '打开地图', action: () => goOut('map') },
         { label: '湖边钓鱼', action: () => goOut('lake') },
         { label: '山间远足', action: () => goOut('hike') },
         { label: '落日水漂', action: () => goOut('skip') },
+        { label: '沙滩赶海', action: () => goOut('beach') },
+        { label: '星野露营', action: () => goOut('camp') },
       ],
     },
     {

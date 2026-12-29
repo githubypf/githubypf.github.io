@@ -3,6 +3,9 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { Fish, LifeBuoy } from 'lucide-vue-next'
 import LakeArt from './LakeArt.vue'
 import FishArt from './FishArt.vue'
+import { weather } from './weather'
+import SkyMenu from './SkyMenu.vue'
+import WeatherLayer from './WeatherLayer.vue'
 import { catchFish, fish, trip } from './trip'
 
 const props = defineProps<{ active: boolean }>()
@@ -40,7 +43,15 @@ const instructions = computed(() => {
         '再抛一竿',
       ]
     default:
-      return ['找个地方坐下来吧', '抛竿后，等浮漂上出现「!」再提竿。', '抛竿']
+      return [
+        weather.value === 'rain'
+          ? '雨天咬钩更快'
+          : weather.value === 'night'
+            ? '深水里有星夜鳟出没'
+            : '找个地方坐下来吧',
+        '抛竿后，等浮漂上出现「!」再提竿。',
+        '抛竿',
+      ]
   }
 })
 
@@ -66,13 +77,16 @@ function cast() {
     schedule(left)
   } else if (!busy.value) {
     state.value = 'waiting'
-    schedule(1500 + Math.random() * 2000)
+    schedule(
+      (1500 + Math.random() * 2000) * (weather.value === 'rain' ? 0.6 : 1),
+    )
   } else {
     clearTimeout(timer)
     if (state.value === 'waiting') state.value = 'early'
     else if (performance.now() >= deadline) state.value = 'late'
     else {
-      const index = spot.value * 2 + (Math.random() < 0.4 ? 1 : 0)
+      const chance = weather.value === 'night' && spot.value === 2 ? 0.72 : 0.4
+      const index = spot.value * 2 + (Math.random() < chance ? 1 : 0)
       landed.value = index
       first.value = !trip.catches[index]
       state.value = 'caught'
@@ -110,6 +124,7 @@ onUnmounted(() => {
         :bite="state === 'bite'"
         :landed="state === 'caught' ? landed : -1"
       />
+      <WeatherLayer :active="active && !paused" />
       <button
         class="water"
         tabindex="-1"
@@ -118,6 +133,7 @@ onUnmounted(() => {
       >
         <span v-if="paused">已暂停 · 点这里继续</span>
       </button>
+      <SkyMenu class="lake-sky" />
     </div>
     <div class="spots" role="group" aria-label="钓点，每处有两种鱼">
       <button
@@ -181,6 +197,11 @@ onUnmounted(() => {
   inset: 0;
   width: 100%;
   height: 100%;
+}
+.lake-sky {
+  position: absolute;
+  top: 7px;
+  right: 8px;
 }
 .water span {
   background: #122d48e8;

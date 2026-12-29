@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, watchEffect, ref } from 'vue'
+import { weather } from './weather'
 import Buddy from './Buddy.vue'
 import FishArt from './FishArt.vue'
 const props = defineProps<{
@@ -16,9 +17,9 @@ const positions = [
 const target = computed(() => positions[props.spot])
 const canvas = ref<HTMLCanvasElement>()
 
-// Paint the still background once at native pixel resolution. The line, water
+// Paint the background at native pixel resolution on each weather change. The line, water
 // glints and float above it can move independently without repainting the lake.
-onMounted(() => {
+watchEffect(() => {
   const ctx = canvas.value?.getContext('2d')
   if (!ctx) return
   let seed = 127
@@ -35,12 +36,24 @@ onMounted(() => {
     ctx!.fillStyle = fill
     ctx!.fillRect(0, y, 336, h)
   }
-  gradient(0, 66, '#4ab6fb', '#e5fbff')
-  for (let dy = -11; dy <= 11; dy++) {
-    const r = Math.round(Math.sqrt(121 - dy * dy))
-    rect('#fffacc', 112 - r, 21 + dy, 2 * r + 1, 1)
-    if (r > 5) rect('#ffe154', 114 - r, 21 + dy, 2 * r - 3, 1)
-  }
+  const night = weather.value === 'night'
+  const dusk = weather.value === 'dusk'
+  const rainy = weather.value === 'rain' || weather.value === 'snow'
+  gradient(
+    0,
+    66,
+    night ? '#191643' : dusk ? '#b95783' : rainy ? '#718da4' : '#4ab6fb',
+    night ? '#6176c3' : dusk ? '#ffe283' : '#e5fbff',
+  )
+  if (night)
+    for (let j = 0; j < 65; j++)
+      rect('#fff8d8', (j * 71) % 336, (j * j * 23) % 39, 1, 1)
+  if (!rainy)
+    for (let dy = -11; dy <= 11; dy++) {
+      const r = Math.round(Math.sqrt(121 - dy * dy))
+      rect('#fffacc', 112 - r, 21 + dy, 2 * r + 1, 1)
+      if (r > 5 && !night) rect('#ffe154', 114 - r, 21 + dy, 2 * r - 3, 1)
+    }
   for (const [x, y, w] of [
     [-8, 20, 75],
     [66, 28, 40],
@@ -48,19 +61,20 @@ onMounted(() => {
     [231, 31, 56],
     [279, 8, 59],
   ]) {
-    rect('#d3f0ff', x, y + 10, w, 3)
+    const cloud = night
+      ? '#595185'
+      : dusk
+        ? '#ffbf95'
+        : rainy
+          ? '#c5d6e5'
+          : '#fffef3'
+    rect(night ? '#414478' : dusk ? '#fa9765' : '#d3f0ff', x, y + 10, w, 3)
     for (let i = 0; i < 15; i++) {
       const left = rand(w - 7)
       const h = 2 + rand(10) * Math.sin((Math.PI * left) / w)
-      rect(
-        '#fffef3',
-        x + left,
-        y + 11 - Math.ceil(h),
-        7 + rand(8),
-        Math.ceil(h),
-      )
+      rect(cloud, x + left, y + 11 - Math.ceil(h), 7 + rand(8), Math.ceil(h))
     }
-    rect('#fffef3', x, y + 9, w, 2)
+    rect(cloud, x, y + 9, w, 2)
   }
 
   function ridge(
@@ -158,7 +172,12 @@ onMounted(() => {
     pine(x, 66, 2 + size + rand(6), '#217586', '#368e89')
   }
   rect('#c2f5ef', 0, 66, 336, 1)
-  gradient(67, 77, '#61d5e0', '#078dbb')
+  gradient(
+    67,
+    77,
+    night ? '#6385cf' : dusk ? '#ffb78d' : '#61d5e0',
+    night ? '#193479' : dusk ? '#805c93' : '#078dbb',
+  )
   // Reflections fall apart as they reach the near water.
   for (let y = 0; y < 35; y++) {
     ctx.globalAlpha = (35 - y) / 55
@@ -167,7 +186,11 @@ onMounted(() => {
   ctx.globalAlpha = 1
   for (let i = 0; i < 355; i++) {
     rect(
-      ['#9be5ee', '#3faacf', '#a2f8f2', '#277fb9'][rand(4)],
+      (night
+        ? ['#7596df', '#374b91', '#9ab0f1', '#554894']
+        : dusk
+          ? ['#ffba9a', '#db9297', '#ee9c9b', '#ac7b9b']
+          : ['#9be5ee', '#3faacf', '#a2f8f2', '#277fb9'])[rand(4)],
       rand(336),
       67 + rand(77),
       1 + rand(9),
@@ -232,10 +255,20 @@ onMounted(() => {
     rect(i % 3 ? '#5ea841' : '#b8de48', x, y - h, 1, h - 2)
     if (i % 8 === 0) rect('#96482c', x - 1, y - h - 8, 3, 9)
   }
+  if (night || dusk || rainy) {
+    ctx.fillStyle = night ? '#0c114986' : dusk ? '#ed5c4c28' : '#344e8340'
+    ctx.fillRect(0, 0, 336, 144)
+    if (night) {
+      for (let dy = -9; dy <= 9; dy++) {
+        const r = Math.round(Math.sqrt(81 - dy * dy))
+        rect('#fff4bb', 112 - r, 21 + dy, 2 * r + 1, 1)
+      }
+    }
+  }
 })
 </script>
 <template>
-  <div class="lakeside" aria-hidden="true">
+  <div class="lakeside" :class="weather" aria-hidden="true">
     <canvas ref="canvas" width="336" height="144"></canvas>
     <svg viewBox="0 0 336 144" shape-rendering="crispEdges">
       <path
@@ -456,6 +489,12 @@ canvas {
     width: 12%;
     left: 14%;
   }
+}
+.night svg > g:nth-child(2) {
+  filter: brightness(0.58);
+}
+.night .swimmer {
+  fill: #cfdfff;
 }
 .glints {
   animation: glint 3s ease-in-out infinite;

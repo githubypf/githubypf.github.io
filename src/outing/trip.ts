@@ -15,9 +15,14 @@ export const souvenirs = [
   { name: '溪石', color: '#70b9ce' },
   { name: '山顶日出', color: '#ffb841' },
 ] as const
+export const shells = ['桃心贝', '蓝海星', '寄居蟹', '白珍珠']
+export const badges = ['烤棉花糖', '星座图', '萤火灯']
+export const skies = ['auto', 'clear', 'rain', 'dusk', 'night', 'snow'] as const
+export type Sky = (typeof skies)[number]
 export type Species = 'cat' | 'dog'
-export type Place = 'lake' | 'hike' | 'skip' | 'cabin' | 'album'
-export const place = ref<Place>('lake')
+export type Place =
+  'map' | 'lake' | 'hike' | 'skip' | 'beach' | 'camp' | 'cabin' | 'album'
+export const place = ref<Place>('map')
 export function goOut(to: Place) {
   place.value = to
   openApp('outing')
@@ -41,6 +46,10 @@ function decode(raw: string | null) {
     pupCoat: count(d.pupCoat) % 3,
     catches: fish.map((_, i) => count(d.catches?.[i])),
     finds: souvenirs.map((_, i) => count(d.finds?.[i])),
+    shells: shells.map((_, i) => count(d.shells?.[i])),
+    badges: badges.map((_, i) => count(d.badges?.[i])),
+    decor: [0, 1, 2, 3].map((i) => count(d.decor?.[i]) % 5),
+    sky: (skies.find((s) => s === d.sky) ?? 'auto') as Sky,
     cat: count(d.cat),
     dog: count(d.dog),
     treats: count(d.treats, 2),
@@ -57,6 +66,32 @@ function read() {
   }
 }
 export const trip = reactive(read())
+export const collected = computed(() =>
+  [trip.catches, trip.finds, trip.shells, trip.badges].reduce(
+    (n, a) => n + a.filter(Boolean).length,
+    0,
+  ),
+)
+export const total =
+  fish.length + souvenirs.length + shells.length + badges.length
+export const mountainComplete = computed(
+  () => trip.catches.every(Boolean) && trip.finds.every(Boolean),
+)
+export function chooseSky(sky: Sky) {
+  trip.sky = sky
+  save()
+}
+export function decorate(category: number, variant: number) {
+  if (
+    !(category in trip.decor) ||
+    !Number.isInteger(variant) ||
+    variant < 0 ||
+    variant > 4
+  )
+    return
+  trip.decor[category] = variant
+  save()
+}
 export function syncTrip(event: StorageEvent) {
   if (event.key === key || event.key === null) Object.assign(trip, read())
 }
@@ -140,6 +175,12 @@ export function catchFish(index: number) {
 }
 export function finishHike(index: number) {
   collect(trip.finds, index)
+}
+export function beachFind(index: number) {
+  collect(trip.shells, index)
+}
+export function campFind(index: number) {
+  collect(trip.badges, index)
 }
 export function recordSkips(n: number) {
   trip.best = Math.max(trip.best, n)

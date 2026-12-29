@@ -1,10 +1,29 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { ArrowRight, Fish, Mountain, Waves, Camera } from 'lucide-vue-next'
+import {
+  ArrowRight,
+  Fish,
+  Mountain,
+  Waves,
+  Camera,
+  Shell,
+  TentTree,
+} from 'lucide-vue-next'
 import Postcard from './Postcard.vue'
 import FishArt from './FishArt.vue'
 import TrailItem from './TrailItem.vue'
-import { fish, souvenirs, trip, place } from './trip'
+import ShellArt from './ShellArt.vue'
+import CampBadge from './CampBadge.vue'
+import {
+  fish,
+  souvenirs,
+  trip,
+  place,
+  shells,
+  badges,
+  collected,
+  total,
+} from './trip'
 
 defineProps<{ active: boolean }>()
 const taking = ref(false)
@@ -40,12 +59,30 @@ const pages = computed(
         clues: ['走进松林', '路过花坡', '去溪畔找找', '登顶看日出'],
         notes: ['松鼠漏了一颗', '夹在书里正好', '摸起来凉丝丝', '早起真值了'],
       },
+      {
+        to: 'beach',
+        title: '潮间带',
+        action: '去赶海',
+        icon: Shell,
+        art: ShellArt,
+        entries: shells.map((name) => ({ name })),
+        counts: trip.shells,
+        clues: ['退潮时找找', '退潮时找找', '退潮时找找', '退潮时找找'],
+        notes: ['像两瓣桃花', '大海的星星', '背着家散步', '里面藏了月亮'],
+      },
+      {
+        to: 'camp',
+        title: '营地的夜晚',
+        action: '去露营',
+        icon: TentTree,
+        art: CampBadge,
+        entries: badges.map((name) => ({ name })),
+        counts: trip.badges,
+        clues: ['围着篝火烤', '连起五颗星', '点亮萤火灯'],
+        notes: ['外焦里软', '夜空的连线', '一盏小小的灯'],
+      },
     ] as const,
 )
-const collected = computed(
-  () => [...trip.catches, ...trip.finds].filter(Boolean).length,
-)
-const total = fish.length + souvenirs.length
 </script>
 
 <template>
@@ -186,6 +223,14 @@ i {
   --ink: #3a6729;
   margin-top: 5px;
 }
+.beach {
+  --tint: #fff2cc;
+  --ink: #90521c;
+}
+.camp {
+  --tint: #ebe8ff;
+  --ink: #52458d;
+}
 h3 {
   font-size: 15px;
   padding: 7px 0 4px;
@@ -205,8 +250,12 @@ h3 button:hover {
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: clamp(7px, 1.4cqw, 12px);
 }
-.hike .cards {
+.hike .cards,
+.beach .cards {
   grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.camp .cards {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .stamp {
   flex-direction: column;
@@ -272,11 +321,15 @@ em {
   .lake .cards {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  .hike .cards {
+  .hike .cards,
+  .beach .cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-@container (max-width: 650px) {
+@container (max-width: 760px) {
+  .dots i {
+    width: clamp(4px, 1.3cqw, 8px);
+  }
   .dots {
     margin-left: auto;
   }
@@ -309,6 +362,12 @@ em {
   }
   .lake .cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .camp .stamp small {
+    font-size: 11px;
+  }
+  .camp .stamp {
+    font-size: 12px;
   }
   .dots {
     gap: 2px;

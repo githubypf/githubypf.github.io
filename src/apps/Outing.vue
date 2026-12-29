@@ -2,6 +2,9 @@
 import { ref, watch } from 'vue'
 import {
   Fish,
+  Map,
+  TentTree,
+  Shell,
   Mountain,
   Waves,
   PawPrint,
@@ -12,6 +15,10 @@ import {
   ArrowLeftRight,
 } from 'lucide-vue-next'
 import Lake from '../outing/Lake.vue'
+import Island from '../outing/Island.vue'
+import Camp from '../outing/Camp.vue'
+import Beach from '../outing/Beach.vue'
+import { followSky } from '../outing/weather'
 import Hike from '../outing/Hike.vue'
 import Skipping from '../outing/Skipping.vue'
 import Cabin from '../outing/Cabin.vue'
@@ -29,10 +36,14 @@ import {
   type Place,
 } from '../outing/trip'
 defineProps<{ active: boolean }>()
+followSky()
 const tabs = [
+  { id: 'map', label: '地图', icon: Map, component: Island },
   { id: 'lake', label: '钓鱼', icon: Fish, component: Lake },
   { id: 'hike', label: '爬山', icon: Mountain, component: Hike },
   { id: 'skip', label: '水漂', icon: Waves, component: Skipping },
+  { id: 'beach', label: '赶海', icon: Shell, component: Beach },
+  { id: 'camp', label: '露营', icon: TentTree, component: Camp },
   { id: 'cabin', label: '小屋', icon: PawPrint, component: Cabin },
   { id: 'album', label: '图鉴', icon: BookOpen, component: Album },
 ] as const
@@ -87,7 +98,7 @@ watch(place, (id) => {
       />
     </template>
     <button
-      v-if="place !== 'cabin' && place !== 'album'"
+      v-if="place !== 'cabin' && place !== 'album' && place !== 'map'"
       class="homeward"
       @click="place = 'cabin'"
     >
@@ -131,11 +142,16 @@ nav button,
   padding: 13px 0 15px;
 }
 nav {
-  gap: clamp(4px, 1.3cqw, 13px);
+  gap: clamp(4px, 0.75cqw, 8px);
+  flex: 1;
 }
 nav button {
   height: 40px;
-  padding: 0 clamp(9px, 1.8cqw, 16px);
+  padding: 0 3px;
+  flex: 1;
+  gap: 4px;
+  white-space: nowrap;
+  font-size: 14px;
   font-weight: bold;
   border: 2px solid #293447;
   border-radius: 11px;
@@ -151,16 +167,16 @@ nav button[aria-pressed='true'] {
   transform: translateY(2px);
   box-shadow: 0 1px #293447;
 }
-nav button:nth-child(2)[aria-pressed='true'] {
+nav button:is([data-to='hike'], [data-to='map'])[aria-pressed='true'] {
   background: #b9e889;
 }
-nav button:nth-child(3)[aria-pressed='true'] {
+nav button:is([data-to='skip'], [data-to='camp'])[aria-pressed='true'] {
   background: #ffbc9b;
 }
-nav button:nth-child(4)[aria-pressed='true'] {
+nav button:is([data-to='cabin'], [data-to='beach'])[aria-pressed='true'] {
   background: #ffdc85;
 }
-nav button:nth-child(5)[aria-pressed='true'] {
+nav button[data-to='album'][aria-pressed='true'] {
   background: #dbd0ff;
 }
 .switch-buddy {
@@ -174,7 +190,7 @@ nav button:nth-child(5)[aria-pressed='true'] {
   line-height: 1.28;
 }
 .switch-buddy span:not(.buddy) {
-  max-width: 9em;
+  max-width: 5em;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -197,7 +213,7 @@ nav button:nth-child(5)[aria-pressed='true'] {
 .homeward {
   display: none;
 }
-@container (max-width:680px) {
+@container (max-width:740px) {
   .homeward {
     display: flex;
     align-items: center;
@@ -240,16 +256,17 @@ nav button:nth-child(5)[aria-pressed='true'] {
     gap: 4px;
   }
   nav {
-    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: clamp(4px, 1.7cqw, 10px);
+    row-gap: 8px;
   }
   nav button {
     flex: 1;
     padding: 0 2px;
-    gap: 1px;
-    flex-direction: column;
+    gap: 3px;
     font-size: 12px;
-    height: 48px;
+    height: 36px;
     min-width: 0;
   }
   .switch-buddy {
@@ -273,7 +290,18 @@ nav button:nth-child(5)[aria-pressed='true'] {
     padding-right: 10px;
   }
   .switch-buddy small {
-    display: none;
+    justify-content: center;
+  }
+}
+@container (max-width:350px) {
+  nav button svg {
+    width: 15px;
+  }
+  nav button {
+    gap: 1px;
+  }
+  .switch-buddy {
+    max-width: 47px;
   }
 }
 </style>

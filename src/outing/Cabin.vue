@@ -7,6 +7,7 @@ import {
   Check,
   CircleDot,
   Palette,
+  PaintRoller,
 } from 'lucide-vue-next'
 import { prefs, localError } from '../system'
 import {
@@ -25,10 +26,17 @@ import {
   type Species,
 } from './trip'
 import Room from './Room.vue'
+import DecorPanel from './DecorPanel.vue'
 import Buddy from './Buddy.vue'
 defineProps<{ active: boolean }>()
 const friends = ['cat', 'dog'] as const
 const editing = ref(false)
+const arranging = ref(false)
+const preview = ref<number[]>()
+function finishDecor() {
+  arranging.value = false
+  preview.value = undefined
+}
 const name = ref('')
 const reaction = ref('')
 const mood = ref<'pet' | 'play' | 'feed'>()
@@ -90,7 +98,7 @@ function saveName() {
 <template>
   <div class="cabin">
     <div class="room">
-      <Room class="room-art" />
+      <Room class="room-art" :decor="preview ?? trip.decor" />
       <button
         v-for="id in friends"
         :key="id"
@@ -119,66 +127,76 @@ function saveName() {
       </button>
       <i class="ball" :class="{ rolling: mood === 'play', reverse: isDog }"></i>
     </div>
-    <div class="bio">
-      <form v-if="editing" @submit.prevent="saveName">
-        <input
-          v-model="name"
-          maxlength="8"
-          aria-label="伙伴名字"
-          @keydown.esc="editing = false"
-        />
-        <button type="submit" :disabled="!name.trim()">保存</button
-        ><button type="button" @click="editing = false">取消</button>
-      </form>
-      <button
-        v-else
-        class="nickname"
-        aria-label="修改伙伴名字"
-        @click="editName"
-      >
-        {{ buddyName }} <Pencil :size="15" />
-      </button>
-      <label
-        ><Palette :size="16" />
-        <select
-          aria-label="换毛色"
-          :value="shade"
-          @change="
-            changeCoat(Number(($event.target as HTMLSelectElement).value))
+    <DecorPanel
+      v-if="arranging"
+      @preview="preview = $event"
+      @done="finishDecor"
+    />
+    <template v-else>
+      <div class="bio">
+        <form v-if="editing" @submit.prevent="saveName">
+          <input
+            v-model="name"
+            maxlength="8"
+            aria-label="伙伴名字"
+            @keydown.esc="editing = false"
+          />
+          <button type="submit" :disabled="!name.trim()">保存</button
+          ><button type="button" @click="editing = false">取消</button>
+        </form>
+        <button
+          v-else
+          class="nickname"
+          aria-label="修改伙伴名字"
+          @click="editName"
+        >
+          {{ buddyName }} <Pencil :size="15" />
+        </button>
+        <label
+          ><Palette :size="16" />
+          <select
+            aria-label="换毛色"
+            :value="shade"
+            @change="
+              changeCoat(Number(($event.target as HTMLSelectElement).value))
+            "
+          >
+            <option v-for="(c, i) in coats" :key="c" :value="i">{{ c }}</option>
+          </select>
+        </label>
+        <button class="dress" @click="arranging = true">
+          <PaintRoller :size="16" />布置小屋
+        </button>
+        <span
+          class="bond"
+          :title="
+            level ? '亲密度达到 ' + level + ' 时升级' : '已经是最好的朋友啦'
           "
         >
-          <option v-for="(c, i) in coats" :key="c" :value="i">{{ c }}</option>
-        </select>
-      </label>
-      <span
-        class="bond"
-        :title="
-          level ? '亲密度达到 ' + level + ' 时升级' : '已经是最好的朋友啦'
-        "
-      >
-        <Heart fill="#ff7c84" color="#a83449" :size="18" /> {{ affection
-        }}{{ level ? ' / ' + level : '' }} · {{ rank }}
-      </span>
-    </div>
-    <div class="care">
-      <button @click="pat(trip.buddy)"><Heart :size="17" />摸一摸</button>
-      <button @click="play" :disabled="mood === 'play'">
-        <CircleDot :size="17" />玩球
-      </button>
-      <button @click="snack">
-        <Cookie :size="17" />喂饼干 × {{ trip.treats }}
-      </button>
-    </div>
-    <div class="words" role="status">
-      {{
-        reaction ||
-        (prefs.pet
-          ? '点猫狗换个出游伙伴，回到桌面也有它陪你。'
-          : '桌宠已隐藏，依然可以一起出游。')
-      }}
-      <button v-if="!prefs.pet" @click="prefs.pet = true">显示桌宠</button>
-    </div>
-    <div v-if="localError" role="status">外观设置未能保存。</div>
+          <Heart fill="#ff7c84" color="#a83449" :size="18" /> {{ affection
+          }}{{ level ? ' / ' + level : '' }} · {{ rank }}
+        </span>
+      </div>
+      <div class="care">
+        <button @click="pat(trip.buddy)"><Heart :size="17" />摸一摸</button>
+        <button @click="play" :disabled="mood === 'play'">
+          <CircleDot :size="17" />玩球
+        </button>
+        <button @click="snack">
+          <Cookie :size="17" />喂饼干 × {{ trip.treats }}
+        </button>
+      </div>
+      <div class="words" role="status">
+        {{
+          reaction ||
+          (prefs.pet
+            ? '点猫狗换个出游伙伴，回到桌面也有它陪你。'
+            : '桌宠已隐藏，依然可以一起出游。')
+        }}
+        <button v-if="!prefs.pet" @click="prefs.pet = true">显示桌宠</button>
+      </div>
+      <div v-if="localError" role="status">外观设置未能保存。</div>
+    </template>
   </div>
 </template>
 <style scoped>
@@ -331,6 +349,18 @@ form,
   max-width: 100%;
   overflow-wrap: anywhere;
 }
+.dress {
+  min-height: 36px;
+  padding: 3px 10px;
+  border: 2px solid #554033;
+  border-radius: 9px;
+  background: #d3efaa;
+  box-shadow: 0 2px #554033;
+  font-weight: bold;
+}
+.dress:hover {
+  background: #e2ffc5;
+}
 .bio select,
 .bio input {
   padding: 5px;
@@ -386,7 +416,7 @@ form button,
 }
 @container (max-width:540px) {
   .room {
-    aspect-ratio: 1.45;
+    aspect-ratio: 1.93;
   }
   .friend {
     width: 31%;
@@ -400,6 +430,9 @@ form button,
   }
   .friend b {
     padding: 1px 6px;
+    max-width: 120%;
+    overflow: hidden;
+    justify-content: safe center;
   }
   .care {
     gap: 6px;
@@ -411,10 +444,11 @@ form button,
   }
   .bio {
     justify-content: space-between;
+    gap: 10px 6px;
   }
   .bond {
     margin-left: 0;
-    width: 100%;
+    font-size: 13px;
   }
   .words {
     font-size: 13px;

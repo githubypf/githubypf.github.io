@@ -7,7 +7,7 @@ import PetPicture from '../PetPicture.vue'
 import StrawHat from '../StrawHat.vue'
 import Puppy from './Puppy.vue'
 import Sunset from './Sunset.vue'
-import { trip } from './trip'
+import { trip, mountainComplete } from './trip'
 
 const props = defineProps<{ collected: number; total: number }>()
 defineEmits<{ back: [] }>()
@@ -64,6 +64,7 @@ watch(
     () => prefs.petName,
     () => trip.pupName,
     wearingHat,
+    mountainComplete,
     () => props.collected,
   ],
   () => {
@@ -111,8 +112,9 @@ watch(
     ctx.save()
     ctx.translate(297, 182)
     ctx.rotate(-0.09)
-    ctx.strokeStyle = ctx.fillStyle =
-      props.collected === props.total ? '#b07012' : '#bc5056'
+    ctx.strokeStyle = ctx.fillStyle = mountainComplete.value
+      ? '#b07012'
+      : '#bc5056'
     ctx.lineWidth = 0.7
     ctx.setLineDash([2, 1])
     ctx.strokeRect(-27, -17, 54, 34)
@@ -123,7 +125,9 @@ watch(
     ctx.fillText(
       props.collected === props.total
         ? '★ 全收集 ★'
-        : '图鉴 ' + props.collected + ' / ' + props.total,
+        : mountainComplete
+          ? '★ 山湖篇 ★'
+          : '图鉴 ' + props.collected + ' / ' + props.total,
       0,
       10,
     )
