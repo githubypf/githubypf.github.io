@@ -25,7 +25,7 @@ function reveal() {
   if (!discover(props.kind)) hint.value = '寻宝册里已经有「' + name + '」啦。'
   else
     hint.value = complete.value
-      ? '印章集齐啦，小猫有新草帽了！'
+      ? '印章集齐啦，伙伴有新草帽了！'
       : name + '已收进寻宝册！'
   nextTick(() => actions.value?.scrollIntoView({ block: 'nearest' }))
 }

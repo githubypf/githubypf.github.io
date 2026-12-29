@@ -32,6 +32,7 @@ import { appMenu, closeApp, dock, desk } from './desktop'
 import { picture } from './wallpaper'
 import { popup, vContext, toast } from './context'
 import { followProgress, ripe } from './adventure'
+import { syncTrip } from './outing/trip'
 
 watch(popup, (p) => {
   if (p) menu.value = ''
@@ -151,6 +152,7 @@ let timer: number
 const stopProgress = followProgress()
 resize()
 onMounted(() => {
+  window.addEventListener('storage', syncTrip)
   followLink()
   window.addEventListener('hashchange', followLink)
   timer = window.setInterval(() => (now.value = new Date()), 1000)
@@ -162,6 +164,7 @@ onMounted(() => {
   document.addEventListener('fullscreenchange', sync)
 })
 onUnmounted(() => {
+  window.removeEventListener('storage', syncTrip)
   stopProgress()
   window.removeEventListener('hashchange', followLink)
   clearInterval(timer)

@@ -590,7 +590,7 @@ h2 {
 @media (max-width: 699px) and (min-height: 500px) {
   .shortcuts {
     top: 29%;
-    max-height: 53%;
+    max-height: min(53%, calc(71% - 164px));
     row-gap: clamp(0px, 1.3vh, 12px);
   }
   .shortcuts button {
@@ -598,6 +598,20 @@ h2 {
   }
   .shortcuts .pixel {
     width: min(7.5vh, var(--px));
+  }
+}
+@media (max-width: 699px) and (min-height: 500px) and (max-height: 740px) {
+  .shortcuts {
+    row-gap: clamp(0px, 5dvh - 30px, 8px);
+  }
+  .shortcuts button {
+    padding: 1px 0;
+    gap: 2px;
+    font-size: 12px;
+    line-height: 16px;
+  }
+  .shortcuts .pixel {
+    width: min(var(--px), clamp(27px, 15dvh - 55px, 52px));
   }
 }
 </style>

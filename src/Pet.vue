@@ -1,11 +1,26 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, computed } from 'vue'
-import PetPicture from './PetPicture.vue'
+import Buddy from './outing/Buddy.vue'
+import {
+  buddyName,
+  isDog,
+  goOut,
+  bond,
+  chooseBuddy,
+  rename,
+  coats,
+  shade,
+  changeCoat,
+} from './outing/trip'
 import { found, complete, ripe, visitGarden, wearingHat } from './adventure'
 import { prefs, mobile, openApp } from './system'
 import { vContext, type Entry } from './context'
 import {
   BookOpen,
+  Cat,
+  Dog,
+  Mountain,
+  Cookie,
   Carrot,
   ChevronRight,
   Fish,
@@ -57,11 +72,11 @@ const showInvite = computed(
     !mobile.value &&
     !message.value &&
     prefs.petHints &&
-    (ripe.value > 0 || (!sleep.value && !complete.value)),
+    (ripe.value > 0 || !sleep.value),
 )
 function play() {
   if (moved) return
-  speak('捉到啦！')
+  speak(isDog.value ? '球球接住啦！' : '捉到啦！')
   playing.value = true
   clearTimeout(playTime)
   playTime = window.setTimeout(() => (playing.value = false), 820)
@@ -108,9 +123,11 @@ function pet() {
     moved = false
     return
   }
-  speak(
-    ['喵～', '呼噜噜…', '♥  ♥', '再摸一下嘛'][Math.floor(Math.random() * 4)],
-  )
+  bond()
+  const words = isDog.value
+    ? ['汪！', '蹭蹭你～', '一起去爬山？', '摇尾巴！']
+    : ['喵～', '呼噜噜…', '♥  ♥', '再摸一下嘛']
+  speak(words[Math.floor(Math.random() * words.length)])
 }
 function drag(e: PointerEvent) {
   if (e.button !== 0) return
@@ -137,9 +154,30 @@ function drag(e: PointerEvent) {
 function menu(): Entry[] {
   return [
     {
-      label: '摸摸' + prefs.petName,
+      label: '摸摸' + buddyName.value,
       icon: Heart,
-      action: () => speak('呼噜噜 ♥'),
+      action: () => {
+        bond()
+        speak(isDog.value ? '摇尾巴 ♥' : '呼噜噜 ♥')
+      },
+    },
+    {
+      label: isDog.value ? '换小猫陪我' : '换小狗陪我',
+      icon: isDog.value ? Cat : Dog,
+      action: () => {
+        chooseBuddy(isDog.value ? 'cat' : 'dog')
+        speak('我是' + buddyName.value + '！')
+      },
+    },
+    { label: '去伙伴小屋', icon: Heart, action: () => goOut('cabin') },
+    {
+      label: '去山湖玩',
+      icon: Mountain,
+      children: [
+        { label: '湖边钓鱼', action: () => goOut('lake') },
+        { label: '山间远足', action: () => goOut('hike') },
+        { label: '落日水漂', action: () => goOut('skip') },
+      ],
     },
     {
       label: '打开寻宝册',
@@ -154,16 +192,20 @@ function menu(): Entry[] {
       action: visitGarden,
     },
     {
-      label: '寻宝与收菜提醒',
+      label: '桌面互动提醒',
       checked: prefs.petHints,
       action: () => (prefs.petHints = !prefs.petHints),
     },
     {
-      label: '喂小鱼',
-      icon: Fish,
+      label: isDog.value ? '喂狗粮' : '喂小鱼',
+      icon: isDog.value ? Cookie : Fish,
       action: () => {
-        prefs.fish++
-        speak('吃掉第 ' + prefs.fish + ' 条鱼！')
+        bond()
+        if (isDog.value) speak('舔得干干净净！')
+        else {
+          prefs.fish++
+          speak('吃掉第 ' + prefs.fish + ' 条鱼！')
+        }
       },
     },
     {
@@ -181,35 +223,20 @@ function menu(): Entry[] {
       label: '换毛色',
       line: true,
       icon: Palette,
-      children: [
-        '橘猫',
-        '银虎斑',
-        '棕虎斑',
-        '暹罗',
-        '奶牛猫',
-        '黑猫',
-        '灰猫',
-        '白猫',
-        '奶油',
-        '玳瑁',
-        '三花',
-      ].map((label, i) => ({
+      children: coats.value.map((label, i) => ({
         label,
-        checked: prefs.coat === i,
-        action: () => (prefs.coat = i),
+        checked: shade.value === i,
+        action: () => changeCoat(i),
       })),
     },
     {
       label: '起名字',
       icon: Pencil,
       action: () => {
-        const name = prompt(
-          '给小猫取个名字（最多 8 个字）',
-          prefs.petName,
-        )?.trim()
-        if (name) {
-          prefs.petName = [...name].slice(0, 8).join('')
-          speak('我是' + prefs.petName)
+        const name = prompt('给伙伴取个名字（最多 8 个字）', buddyName.value)
+        if (name?.trim()) {
+          rename(name)
+          speak('我是' + buddyName.value)
         }
       },
     },
@@ -245,8 +272,8 @@ onUnmounted(() => {
     class="pet"
     ref="cat"
     :style="pos"
-    :title="prefs.petName + ' · 拖动移动，右键或长按互动'"
-    :aria-label="'桌面宠物 ' + prefs.petName"
+    :title="buddyName + ' · 拖动移动，右键或长按互动'"
+    :aria-label="'桌面宠物 ' + buddyName"
     v-context="menu"
     @pointerdown="drag"
     @click="pet"
@@ -258,7 +285,8 @@ onUnmounted(() => {
       v-if="message || (sleep && !showInvite)"
       >{{ message || 'Zzz…' }}</span
     >
-    <PetPicture
+    <Buddy
+      class="portrait"
       :class="{ playing }"
       :closed="sleep || blink"
       :dx="lookX"
@@ -273,11 +301,14 @@ onUnmounted(() => {
       top:
         'max(44px, calc(' + pos.top + ' - ' + (wearingHat ? 64 : 48) + 'px))',
     }"
-    @click="ripe ? visitGarden() : openApp('treasure')"
+    @click="
+      ripe ? visitGarden() : complete ? goOut('lake') : openApp('treasure')
+    "
   >
     <template v-if="ripe"
       ><Carrot :size="17" fill="#ffb461" />{{ ripe }} 株菜熟啦</template
     >
+    <template v-else-if="complete"><Pixel name="outing" />去钓鱼吧</template>
     <template v-else
       ><Pixel name="treasure" />{{
         found.length ? '继续寻宝' : '一起寻宝'

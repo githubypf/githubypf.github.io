@@ -77,7 +77,10 @@ const game = computed(() => games.find((g) => g.art === currentGame.value))
       <div class="heading">
         <Gamepad2 :size="26" />
         <h2>游戏中心</h2>
-        <span class="space"></span><small>{{ games.length }} 款游戏</small>
+        <span class="space"></span>
+        <button class="holiday" @click="openApp('outing')">
+          <Pixel name="outing" />山湖假日
+        </button>
       </div>
       <div class="tiles">
         <button
@@ -153,6 +156,21 @@ const game = computed(() => games.find((g) => g.art === currentGame.value))
 .heading h2 {
   margin: 0;
 }
+.holiday {
+  font-weight: bold;
+  background: #d9f3d9;
+  font-size: 14px;
+  padding: 4px 10px;
+  border: 2px solid var(--ink);
+  box-shadow: 0 2px var(--ink);
+  border-radius: 9px;
+}
+.holiday:hover {
+  background: #ffedab;
+}
+.holiday .pixel {
+  width: 24px;
+}
 .journal {
   margin-left: auto;
   font-size: 13px;
@@ -203,9 +221,6 @@ const game = computed(() => games.find((g) => g.art === currentGame.value))
   .tiles {
     grid-template-columns: repeat(4, 1fr);
   }
-}
-.heading small {
-  font-weight: bold;
 }
 .tile {
   padding: 14px 16px;

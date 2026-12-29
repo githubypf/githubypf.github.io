@@ -19,7 +19,7 @@ const done = [
   [
     '桌面宠物',
     'JOhnsonKC201/pixelpets',
-    '在桌面上拖动小猫，右键喂食或换毛色。',
+    '拖动猫狗，右键喂食、换毛色或带它出门。',
     'pet',
   ],
   ['音乐播放器', 'captbaritone/webamp', '用复古播放器播放本地音频。', 'music'],

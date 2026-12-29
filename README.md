@@ -14,7 +14,7 @@ Vue 3、TypeScript 和 Vite 构建的像素风个人桌面。所有应用都在�
 ## 桌面扩展
 
 - [待接入](https://githubypf.github.io/#/app/plan) 提供清单、项目链接和已接入功能入口。维护 `src/apps/Plan.vue` 中的 pending 和 done 即可更新进度。
-- 在桌面拖动小猫，点击抚摸、双击互动、右键或长按喂食、改名、换毛色。隐藏后可在设置中重新显示。
+- 在桌面拖动小猫或小狗，点击抚摸、双击互动、右键或长按喂食、改名、换毛色或换伙伴。隐藏后可在设置中重新显示。
 - [音乐播放器](https://githubypf.github.io/#/app/music) 在独立的本地页面内加载 Webamp，选择自己的音频文件即可播放。最小化后可继续播放，关闭或刷新后需要重新选择文件。
 - [像素工坊](https://githubypf.github.io/#/app/studio) 支持 PNG、JPEG 和 WebP。本机处理，最长边 1920 像素，转换结果可下载或覆盖当前自定义壁纸。
 - [GitHub 热榜](https://githubypf.github.io/#/app/trending) 使用 [GitHubTrendingRSS](https://github.com/mshibanami/GitHubTrendingRSS) 的公开订阅。榜单更新取决于上游，热榜收藏只保存在当前浏览器。
@@ -33,10 +33,18 @@ Vue 3、TypeScript 和 Vite 构建的像素风个人桌面。所有应用都在�
 
 数据库脚本位于 `supabase/migrations/`，当前项目已应用。前端 `src/guestbook.ts` 仅使用可公开的 publishable key。禁止把 service_role、secret key 或数据库密码写入前端。访客仅通过 guestbook_list 和 guestbook_write 两个 RPC 访问，按 12 条分页。所有文本均以纯文本展示。发帖有基础频率限制，未设置验证码和内容审核。若需要迁移到新的 Supabase 项目，请先应用迁移，再替换项目 URL 和 publishable key。
 
+## 山湖假日
+
+- [打开山湖假日](https://githubypf.github.io/#/app/outing)。点右上角的伙伴切换猫狗。在小屋可以改名、换毛色、抚摸、喂饼干或陪它玩球。两个伙伴的亲密度分开记录，离开网站不会减少。
+- 在浅滩、水草和深水钓鱼，出现「!」时提竿。爬山时选条路，找出倒着的物品，登顶带回纪念品。图鉴里能看到六种鱼和四种山间纪念品的线索。
+- 打水漂时尽量在金色中线出手。一次达到五跳、钓到鱼或登顶都能获得一块饼干。
+- 在图鉴里点「拍张合照」，写一句话，就能把两只伙伴和湖畔落日存成一张 PNG 明信片。合照在本地生成。
+- 出游记录保存在当前浏览器的 `ypf-outing-v1` 中。小猫的名字和毛色沿用桌面设置。玩法与像素场景在 `src/outing/`，入口在 `src/apps/Outing.vue`。
+
 ## 寻宝册
 
-- [打开寻宝册](https://githubypf.github.io/#/app/treasure)。电脑上点小猫的气泡，手机上点顶栏的寻宝按钮，也可以从应用菜单或小猫的右键菜单进入。
-- 在晴天菜园收菜、给画心那篇文章补上最后一格、在旧站的故事里打开电子钟，各得一枚印章。集齐后，小猫会戴上小雏菊草帽，可在册子里摘戴。旧存档中已有收获也会获得对应印章。
+- [打开寻宝册](https://githubypf.github.io/#/app/treasure)。电脑上点桌宠的寻宝气泡，手机上点顶栏的寻宝按钮，也可以从应用菜单或桌宠的右键菜单进入。
+- 在晴天菜园收菜、给画心那篇文章补上最后一格、在旧站的故事里打开电子钟，各得一枚印章。集齐后，桌宠会戴上小雏菊草帽，可在册子里摘戴。旧存档中已有收获也会获得对应印章。
 - 收菜提醒根据本机晴天菜园存档显示，不读取外站农场。可在寻宝册或设置中关闭桌面提示。收集记录保存在浏览器的 `ypf-treasure-v1` 中。文章与彩蛋的对应关系见 `src/adventure.ts`。
 
 ## 游戏中心

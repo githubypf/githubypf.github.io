@@ -11,7 +11,8 @@ import {
   visitGarden,
   wearingHat,
 } from '../adventure'
-import PetPicture from '../PetPicture.vue'
+import Buddy from '../outing/Buddy.vue'
+import { buddyName } from '../outing/trip'
 import StrawHat from '../StrawHat.vue'
 import Sprout from '../games/Sprout.vue'
 
@@ -71,7 +72,7 @@ function follow(id: (typeof stamps)[number]) {
         </g>
       </svg>
       <div class="guide">
-        <PetPicture />
+        <Buddy />
         <svg
           v-if="wearingHat"
           class="spark"
@@ -91,7 +92,7 @@ function follow(id: (typeof stamps)[number]) {
           />
         </svg>
       </div>
-      <h2>{{ prefs.petName }}的寻宝册</h2>
+      <h2>{{ buddyName }}的寻宝册</h2>
       <span class="progress" role="status"
         >{{ complete ? '印章集齐啦' : '已收集' }} {{ found.length }} /
         {{ stamps.length }}</span
@@ -166,12 +167,12 @@ function follow(id: (typeof stamps)[number]) {
         <div>
           <b>小雏菊草帽</b
           ><span>{{
-            complete ? '给小猫的寻宝纪念。' : '集齐三枚印章，给小猫戴上草帽。'
+            complete ? '给伙伴的寻宝纪念。' : '集齐三枚印章，给伙伴戴上草帽。'
           }}</span>
         </div>
         <LockKeyhole v-if="!complete" :size="18" />
         <button v-else-if="!prefs.pet" @click="prefs.pet = true">
-          显示小猫
+          显示桌宠
         </button>
         <button
           v-else
