@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { localError, openApp } from '../system'
+import { openApp } from '../system'
 import {
   desk,
+  desktopError,
+  persist,
   selectedNote,
   currentNote,
   colors,
@@ -33,9 +35,9 @@ import { Plus, Trash2 } from 'lucide-vue-next'
       :style="{ background: currentNote.color }"
     ></textarea>
     <div class="actions">
-      <small>{{ localError ? '无法保存' : '仅保存到本机' }}</small><span
-        class="space"
-      ></span>
+      <button v-if="desktopError" @click="persist">未保存，点此重试</button>
+      <small v-else>仅保存到本机</small>
+      <span class="space"></span>
       <button
         v-for="(color, i) in colors"
         :key="color"

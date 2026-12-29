@@ -2,6 +2,16 @@ import { ref } from 'vue'
 import { prefs } from './system'
 import { toast } from './context'
 export const picture = ref('')
+// Other tabs can reread IndexedDB without sending the image itself.
+const revisionKey = 'ypf-wallpaper-revision'
+function syncPicture(event: StorageEvent) {
+  if (event.key === revisionKey) readPicture()
+}
+window.addEventListener('storage', syncPicture)
+if (import.meta.hot)
+  import.meta.hot.dispose(() =>
+    window.removeEventListener('storage', syncPicture),
+  )
 function set(file?: Blob) {
   if (picture.value) URL.revokeObjectURL(picture.value)
   picture.value = file ? URL.createObjectURL(file) : ''
@@ -28,6 +38,13 @@ function store(file?: Blob | null) {
       tx.oncomplete = () => {
         set(file === undefined ? op.result : file || undefined)
         db.close()
+        if (file !== undefined) {
+          try {
+            localStorage.setItem(revisionKey, String(Date.now()))
+          } catch {
+            /* The picture is already stored in IndexedDB. */
+          }
+        }
         resolve()
       }
       tx.onabort = () => {
@@ -37,9 +54,12 @@ function store(file?: Blob | null) {
     }
   })
 }
-store().catch(() => {
-  if (prefs.wall === 3) toast('未能读取本机壁纸')
-})
+function readPicture() {
+  store().catch(() => {
+    if (prefs.wall === 3) toast('未能读取本机壁纸')
+  })
+}
+readPicture()
 export async function setWallpaper(blob: Blob) {
   await store(blob)
   prefs.wall = 3

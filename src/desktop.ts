@@ -1,13 +1,5 @@
 import { reactive, ref, computed, watch } from 'vue'
-import {
-  apps,
-  currentGame,
-  mobile,
-  prefs,
-  localError,
-  openApp,
-  windows,
-} from './system'
+import { apps, currentGame, mobile, prefs, openApp, windows } from './system'
 import { toast, copyLink, type Entry } from './context'
 import {
   Pin,
@@ -43,40 +35,203 @@ const defaults = {
   favorites: [] as string[],
   notes: [{ id: 'home', text: prefs.text, color: colors[0] }] as Note[],
 }
+const desktopKey = 'ypf-desktop-v2'
+export const desktopError = ref(false)
+type Desktop = typeof defaults
+function decode(raw: string | null): Desktop {
+  const saved = JSON.parse(raw || '{}')
+  const data = { ...structuredClone(defaults), ...saved } as Desktop
+  for (const key of ['pinned', 'hidden', 'favorites'] as const) {
+    data[key] = Array.isArray(data[key])
+      ? [...new Set(data[key].filter((v) => typeof v === 'string'))]
+      : [...defaults[key]]
+  }
+  data.notes = Array.isArray(data.notes)
+    ? data.notes.filter(
+        (n) => typeof n?.id === 'string' && typeof n.text === 'string',
+      )
+    : []
+  if (!data.notes.length) data.notes = structuredClone(defaults.notes)
+  if (
+    !data.positions ||
+    typeof data.positions !== 'object' ||
+    Array.isArray(data.positions)
+  )
+    data.positions = {}
+  if (!Array.isArray(data.folders)) data.folders = []
+  data.folders = data.folders.filter(
+    (f) =>
+      typeof f?.id === 'string' &&
+      typeof f.title === 'string' &&
+      Array.isArray(f.ids),
+  )
+  return data
+}
 function load() {
   try {
-    return {
-      ...defaults,
-      ...JSON.parse(localStorage.getItem('ypf-desktop-v2') || '{}'),
-    } as typeof defaults
+    const data = decode(localStorage.getItem(desktopKey))
+    if (!dirty) desktopError.value = false
+    return data
   } catch {
-    return defaults
+    desktopError.value = true
+    return structuredClone(defaults)
   }
 }
-export const desk = reactive(load())
+let dirty = false
+let baseline = load()
+export const desk = reactive(structuredClone(baseline))
+export const selectedNote = ref(desk.notes[0].id)
 let timer: number,
-  dirty = false
+  applying = false
+function same(a: unknown, b: unknown) {
+  return JSON.stringify(a) === JSON.stringify(b)
+}
+function mergeIds(old: string[], local: string[], remote: string[]) {
+  const items = new Set(remote)
+  for (const id of old) if (!local.includes(id)) items.delete(id)
+  for (const id of local) if (!old.includes(id)) items.add(id)
+  return [...items]
+}
+function mergeFolders(remote: Folder[]) {
+  const folders = new Map(remote.map((f) => [f.id, f]))
+  const localIds = new Set(desk.folders.map((f) => f.id))
+  for (const old of baseline.folders) {
+    if (!localIds.has(old.id) && same(folders.get(old.id), old))
+      folders.delete(old.id)
+  }
+  for (const local of desk.folders) {
+    const old = baseline.folders.find((f) => f.id === local.id)
+    if (same(local, old)) continue
+    const other = folders.get(local.id)
+    folders.set(local.id, {
+      ...local,
+      title:
+        old && other && old.title === local.title ? other.title : local.title,
+      ids:
+        old && other ? mergeIds(old.ids, local.ids, other.ids) : [...local.ids],
+    })
+  }
+  return [...folders.values()]
+}
+// A change in one tab should not undo another tab's bookmark or sticky note.
+function merge(remote: Desktop) {
+  const merged: Desktop = JSON.parse(JSON.stringify(desk))
+  for (const field of [
+    'sort',
+    'size',
+    'icons',
+    'twelve',
+    'positions',
+  ] as const) {
+    if (same(desk[field], baseline[field]))
+      Object.assign(merged, { [field]: remote[field] })
+  }
+  for (const field of ['pinned', 'hidden', 'favorites'] as const) {
+    merged[field] = mergeIds(baseline[field], desk[field], remote[field])
+  }
+  merged.folders = mergeFolders(remote.folders)
+  const notes = new Map(remote.notes.map((n) => [n.id, n]))
+  const localIds = new Set(desk.notes.map((n) => n.id))
+  for (const old of baseline.notes) {
+    if (!localIds.has(old.id) && same(notes.get(old.id), old))
+      notes.delete(old.id)
+  }
+  for (const local of desk.notes) {
+    const old = baseline.notes.find((n) => n.id === local.id)
+    if (same(local, old)) continue
+    const other = notes.get(local.id)
+    if (
+      old &&
+      other &&
+      other.text !== old.text &&
+      local.text !== old.text &&
+      other.text !== local.text
+    ) {
+      // Preserve both texts when they changed within the debounce interval.
+      const id = crypto.randomUUID()
+      notes.set(id, { ...other, id })
+      toast('两页同时修改了同一张便签，另一份已另存')
+    }
+    const entry = { ...local }
+    if (old && other) {
+      if (local.text === old.text) entry.text = other.text
+      if (local.color === old.color) entry.color = other.color
+      if (local.x === old.x && local.y === old.y) {
+        entry.x = other.x
+        entry.y = other.y
+      }
+    }
+    notes.set(entry.id, entry)
+  }
+  merged.notes = notes.size
+    ? [...notes.values()]
+    : structuredClone(defaults.notes)
+  return merged
+}
+function apply(data: Desktop) {
+  applying = true
+  try {
+    baseline = structuredClone(data)
+    for (const key of Object.keys(defaults) as (keyof Desktop)[]) {
+      if (!same(data[key], desk[key])) Object.assign(desk, { [key]: data[key] })
+    }
+    if (!desk.notes.some((n) => n.id === selectedNote.value))
+      selectedNote.value = desk.notes[0].id
+  } finally {
+    applying = false
+  }
+}
 function save() {
   if (!dirty) return
   try {
-    localStorage.setItem('ypf-desktop-v2', JSON.stringify(desk))
+    const remote = load()
+    const data = same(remote, baseline)
+      ? JSON.parse(JSON.stringify(desk))
+      : merge(remote)
+    localStorage.setItem(desktopKey, JSON.stringify(data))
+    apply(data)
     dirty = false
+    desktopError.value = false
   } catch {
-    localError.value = true
+    desktopError.value = true
     toast('空间不足，桌面修改未保存')
   }
+}
+export function persist() {
+  if (!dirty && desktopError.value) {
+    apply(load())
+    return
+  }
+  // Two debounce timers can fire in the same frame in different tabs.
+  // Serialize the read/merge/write step where Web Locks are available.
+  if (navigator.locks)
+    void navigator.locks.request(desktopKey, save).catch(save)
+  else save()
 }
 watch(
   desk,
   () => {
+    if (applying) return
     dirty = true
     clearTimeout(timer)
-    timer = window.setTimeout(save, 100)
+    timer = window.setTimeout(persist, 100)
   },
   { flush: 'sync' },
 )
 window.addEventListener('pagehide', save)
-export const selectedNote = ref(desk.notes[0].id)
+function sync(e: StorageEvent) {
+  if (e.key !== desktopKey && e.key !== null) return
+  if (dirty) persist()
+  else apply(load())
+}
+window.addEventListener('storage', sync)
+if (import.meta.hot)
+  import.meta.hot.dispose(() => {
+    window.removeEventListener('storage', sync)
+    window.removeEventListener('pagehide', save)
+    clearTimeout(timer)
+    save()
+  })
 export const currentNote = computed(
   () => desk.notes.find((n) => n.id === selectedNote.value) || desk.notes[0],
 )

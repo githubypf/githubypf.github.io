@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
   computed,
+  nextTick,
   ref,
   watch,
   onMounted,
@@ -36,13 +37,14 @@ import DesktopArea from './DesktopArea.vue'
 import Pet from './Pet.vue'
 import Stickies from './Stickies.vue'
 import Launcher from './Launcher.vue'
-import { appMenu, closeApp, dock, desk } from './desktop'
+import Dock from './Dock.vue'
+import { closeApp, desk } from './desktop'
 import { picture } from './wallpaper'
 import { landscape, clockOpen } from './scenery'
 import { launchPath } from './navigation'
 import { openBook } from './passport/pages'
 import { visitors } from './games/flowers/garden'
-import { popup, vContext, toast } from './context'
+import { popup, toast } from './context'
 import { followProgress, ripe, visitFlowers } from './adventure'
 import GiftNotice from './GiftNotice.vue'
 import { syncTrip, mailReady, goOut } from './outing/trip'
@@ -60,13 +62,29 @@ watch(popup, (p) => {
 const snap = ref('')
 const switcher = ref(false)
 const switchIndex = ref(0)
+const switchList = ref<HTMLElement>()
+const switchButton = ref<HTMLButtonElement>()
+watch(
+  [switcher, switchIndex],
+  () => {
+    const selected =
+      switchList.value?.querySelector<HTMLButtonElement>('.highlight')
+    selected?.focus({ preventScroll: true })
+    selected?.scrollIntoView({ block: 'nearest' })
+  },
+  { flush: 'post' },
+)
 function cycle(step: number) {
   if (!opened.value.length) {
     toast('还没有打开的窗口')
     return
   }
-  if (!switcher.value)
+  menu.value = ''
+  popup.value = undefined
+  if (!switcher.value) {
     switchIndex.value = opened.value.findIndex((a) => a.id === active.value)
+    if (switchIndex.value < 0 && step < 0) switchIndex.value = 0
+  }
   switchIndex.value =
     (switchIndex.value + step + opened.value.length) % opened.value.length
   switcher.value = true
@@ -74,6 +92,38 @@ function cycle(step: number) {
 function choose(id?: string) {
   if (id) focusApp(id)
   switcher.value = false
+  nextTick(() => {
+    if (id)
+      document
+        .querySelector<HTMLElement>('.window.active .titlebar')
+        ?.focus({ preventScroll: true })
+    else switchButton.value?.focus({ preventScroll: true })
+  })
+}
+function navigateSwitch(e: KeyboardEvent) {
+  if (e.key === 'Escape') return choose()
+  if (e.key === 'Enter' || e.key === ' ') return // the focused button handles activation
+  const buttons = Array.from(switchList.value?.querySelectorAll('button') || [])
+  if (!buttons.length) return
+  const columns = buttons.filter(
+    (b) => b.offsetTop === buttons[0].offsetTop,
+  ).length
+  const offsets = {
+    Tab: e.shiftKey ? -1 : 1,
+    ArrowLeft: -1,
+    ArrowRight: 1,
+    ArrowUp: -columns,
+    ArrowDown: columns,
+    Home: -switchIndex.value,
+    End: buttons.length - 1 - switchIndex.value,
+  }[e.key]
+  if (offsets === undefined) return
+  e.preventDefault()
+  cycle(offsets)
+}
+function maximize(id: string) {
+  focusApp(id)
+  windows[id].max = !windows[id].max
 }
 function release(e: KeyboardEvent) {
   if (switcher.value && e.key === 'Alt')
@@ -120,17 +170,18 @@ function toggle(key: string) {
 }
 function keydown(e: KeyboardEvent) {
   if (document.querySelector('dialog[open]')) return
+  if (e.altKey && (e.code === 'Backquote' || e.key === 'Tab')) {
+    e.preventDefault()
+    cycle(e.shiftKey ? -1 : 1)
+    return
+  }
+  if (switcher.value) return navigateSwitch(e)
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
     e.preventDefault()
     toggle('search')
   }
-  if (e.altKey && (e.code === 'Backquote' || e.key === 'Tab')) {
-    e.preventDefault()
-    cycle(e.shiftKey ? -1 : 1)
-  }
   if (e.key === 'Escape') {
     menu.value = ''
-    switcher.value = false
     popup.value = undefined
   }
 }
@@ -289,7 +340,14 @@ function drag(e: PointerEvent, id: string, size = false) {
         >
       </button>
       <span class="space"></span>
-      <button v-if="opened.length" title="切换窗口 (Alt + `)" @click="cycle(1)">
+      <button
+        v-if="opened.length"
+        ref="switchButton"
+        title="切换窗口 (Alt + `)"
+        :aria-label="'切换窗口，共 ' + opened.length + ' 个'"
+        aria-haspopup="dialog"
+        @click="cycle(1)"
+      >
         <Square :size="15" />{{ opened.length }}
       </button>
       <button title="搜索应用 (Ctrl + K)" @click="toggle('search')">
@@ -343,12 +401,20 @@ function drag(e: PointerEvent, id: string, size = false) {
       v-if="prefs.pet"
       :desktop="!clockOpen && !active && !menu && !popup && !switcher"
     />
-    <div v-if="switcher" class="switcher" @pointerdown.self="choose()">
-      <div>
+    <div
+      v-if="switcher"
+      class="switcher"
+      role="dialog"
+      aria-modal="true"
+      aria-label="切换窗口"
+      @pointerdown.self="choose()"
+    >
+      <div ref="switchList">
         <button
           v-for="(app, i) in opened"
           :key="app.id"
           :class="{ highlight: i === switchIndex }"
+          :tabindex="i === switchIndex ? 0 : -1"
           @click="choose(app.id)"
         >
           <Pixel :name="app.icon" />{{ app.title }}
@@ -371,19 +437,16 @@ function drag(e: PointerEvent, id: string, size = false) {
     >
       <div
         class="titlebar"
+        tabindex="-1"
         @pointerdown="drag($event, a.id)"
-        @dblclick="windows[a.id].max = !windows[a.id].max"
+        @dblclick="maximize(a.id)"
       >
         <Pixel :name="a.icon" />{{ a.title }}<span class="space"></span>
         <div class="controls" @pointerdown.stop @dblclick.stop>
           <button title="最小化" @click="windows[a.id].hidden = true">
             <Minus />
           </button>
-          <button
-            class="wide"
-            title="最大化 / 还原"
-            @click="windows[a.id].max = !windows[a.id].max"
-          >
+          <button class="wide" title="最大化 / 还原" @click="maximize(a.id)">
             <Square />
           </button>
           <button title="关闭" @click="closeApp(a.id)"><X /></button>
@@ -399,23 +462,7 @@ function drag(e: PointerEvent, id: string, size = false) {
       </div>
       <div class="grip wide" @pointerdown="drag($event, a.id, true)"></div>
     </section>
-    <nav
-      v-if="dock.length"
-      class="dock"
-      :style="{ '--count': dock.length }"
-      aria-label="程序坞"
-    >
-      <button
-        v-for="a in dock"
-        :key="a.id"
-        :aria-label="a.title"
-        v-context="() => appMenu(a.id, true)"
-        :class="{ running: windows[a.id] }"
-        @click="launch(a.id)"
-      >
-        <span>{{ a.title }}</span><Pixel :name="a.icon" />
-      </button>
-    </nav>
+    <Dock @launch="launch" />
   </main>
 </template>
 
@@ -480,18 +527,24 @@ function drag(e: PointerEvent, id: string, size = false) {
   }
 }
 @media (max-width: 370px) {
-  .bar {
+  .desktop .bar {
     padding: 0 5px;
   }
-  .bar button {
+  .desktop .bar button {
     padding: 0 4px;
   }
   .bar .quest span {
     display: none;
   }
-  .bar .brand {
+  .desktop .bar .brand {
     gap: 5px;
     font-size: 14px;
+  }
+}
+@media (max-width: 315px) {
+  .desktop .bar .brand {
+    font-size: 0;
+    gap: 0;
   }
 }
 .clock button {
@@ -536,6 +589,10 @@ function drag(e: PointerEvent, id: string, size = false) {
   flex-wrap: wrap;
   justify-content: center;
   max-width: 92vw;
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding: 10px;
   gap: 8px;
   background: #edf6ffed;
   backdrop-filter: blur(16px);
@@ -552,25 +609,21 @@ function drag(e: PointerEvent, id: string, size = false) {
   font-weight: bold;
 }
 .switcher button:hover,
-.highlight {
+.switcher .highlight {
   background: #b6dbff;
 }
 .switcher .pixel {
   width: 44px;
 }
-@media (max-width: 699px) {
-  .dock button {
-    width: min(9vw, 46px);
+@media (max-width: 410px) {
+  .switcher > div {
+    padding: 8px;
+    gap: 4px;
   }
-  .dock {
-    gap: 1.7vw;
+  .switcher button {
+    width: 76px;
+    padding: 8px 2px;
   }
-}
-.dock button:only-child {
-  margin: 0;
-}
-.dock button:only-child:before {
-  display: none;
 }
 .menu {
   max-height: calc(100dvh - 60px);
@@ -583,17 +636,5 @@ function drag(e: PointerEvent, id: string, size = false) {
   -webkit-touch-callout: none;
   user-select: none;
   -webkit-user-select: none;
-}
-.dock {
-  max-width: 96vw;
-}
-.dock button {
-  min-width: 0;
-  flex-shrink: 1;
-}
-@media (max-width: 699px) {
-  .dock button {
-    width: min(9vw, calc(85vw / var(--count) - 1.5vw), 46px);
-  }
 }
 </style>

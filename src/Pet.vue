@@ -50,31 +50,29 @@ const width = ref(innerWidth),
   height = ref(innerHeight)
 const size = computed(() => (mobile.value ? 66 : 92))
 const pad = computed(() => (mobile.value ? 77 : 32))
-const pos = computed(() => ({
-  left:
-    Math.max(
-      3,
-      Math.min(
-        width.value - size.value - 5,
-        prefs.petX < 0
-          ? mobile.value
-            ? width.value - size.value - 16
-            : width.value * 0.795
-          : prefs.petX * width.value,
-      ),
-    ) + 'px',
-  top:
-    Math.max(
-      mobile.value ? 65 : 99,
-      Math.min(
-        height.value - size.value - pad.value,
-        prefs.petY < 0
-          ? height.value - size.value - (mobile.value ? 92 : 72)
-          : prefs.petY * height.value,
-      ),
-    ) + 'px',
-  width: size.value + 'px',
-}))
+const draft = ref<{ petX: number; petY: number }>()
+const pos = computed(() => {
+  const { petX, petY } = draft.value ?? prefs
+  const x =
+    petX >= 0
+      ? petX * width.value
+      : mobile.value
+        ? width.value - size.value - 16
+        : width.value * 0.795
+  const y =
+    petY >= 0
+      ? petY * height.value
+      : height.value - size.value - (mobile.value ? 92 : 72)
+  return {
+    left: Math.max(3, Math.min(width.value - size.value - 5, x)) + 'px',
+    top:
+      Math.max(
+        mobile.value ? 65 : 99,
+        Math.min(height.value - size.value - pad.value, y),
+      ) + 'px',
+    width: size.value + 'px',
+  }
+})
 const message = ref(''),
   sleep = ref(false),
   playing = ref(false)
@@ -137,38 +135,49 @@ function speak(text: string) {
   clearTimeout(timer)
   timer = window.setTimeout(() => (message.value = ''), 1900)
 }
-function pet() {
-  if (moved) {
-    moved = false
-    return
-  }
+function pet(e: MouseEvent) {
+  if (moved && e.detail) return
   bond()
   const words = isDog.value
     ? ['汪！', '蹭蹭你～', '一起去爬山？', '摇尾巴！']
     : ['喵～', '呼噜噜…', '♥  ♥', '再摸一下嘛']
   speak(words[Math.floor(Math.random() * words.length)])
 }
+let start:
+  { id: number; x: number; y: number; left: number; top: number } | undefined
 function drag(e: PointerEvent) {
-  if (e.button !== 0) return
+  if (e.button !== 0 || !e.isPrimary || start) return
   moved = false
   const el = e.currentTarget as HTMLElement
-  const x = el.offsetLeft,
-    y = el.offsetTop
   el.setPointerCapture(e.pointerId)
-  const move = (p: PointerEvent) => {
-    const dx = p.clientX - e.clientX,
-      dy = p.clientY - e.clientY
-    if (Math.hypot(dx, dy) < 6) return
-    moved = true
-    prefs.petX = Math.max(0, Math.min(1, (x + dx) / innerWidth))
-    prefs.petY = Math.max(0, Math.min(1, (y + dy) / innerHeight))
+  start = {
+    id: e.pointerId,
+    x: e.clientX,
+    y: e.clientY,
+    left: el.offsetLeft,
+    top: el.offsetTop,
   }
-  el.addEventListener('pointermove', move)
-  el.addEventListener(
-    'lostpointercapture',
-    () => el.removeEventListener('pointermove', move),
-    { once: true },
-  )
+}
+function move(e: PointerEvent) {
+  if (e.pointerId !== start?.id) return
+  const dx = e.clientX - start.x,
+    dy = e.clientY - start.y
+  if (!moved && Math.hypot(dx, dy) < 6) return
+  moved = true
+  draft.value = {
+    petX: Math.max(0, Math.min(1, (start.left + dx) / width.value)),
+    petY: Math.max(0, Math.min(1, (start.top + dy) / height.value)),
+  }
+}
+function finish(e: PointerEvent) {
+  if (e.pointerId !== start?.id) return
+  // Only a completed drag updates the shared, persisted preferences.
+  if (e.type === 'pointerup' && moved) {
+    move(e)
+    Object.assign(prefs, draft.value)
+  }
+  start = undefined
+  draft.value = undefined
 }
 function menu(): Entry[] {
   return [
@@ -307,6 +316,10 @@ onUnmounted(() => {
     :aria-label="'桌面宠物 ' + buddyName"
     v-context="menu"
     @pointerdown="drag"
+    @pointermove="move"
+    @pointerup="finish"
+    @pointercancel="finish"
+    @lostpointercapture="finish"
     @click="pet"
     @dblclick="play"
   >

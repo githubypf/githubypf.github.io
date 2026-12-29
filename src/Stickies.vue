@@ -1,7 +1,14 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue'
-import { desk, selectedNote, colors, removeNote, type Note } from './desktop'
-import { localError, mobile, prefs } from './system'
+import {
+  desk,
+  selectedNote,
+  colors,
+  removeNote,
+  desktopError,
+  type Note,
+} from './desktop'
+import { mobile, prefs } from './system'
 import { vContext, type Entry } from './context'
 import { Trash2, Palette } from 'lucide-vue-next'
 const w = ref(innerWidth),
@@ -97,7 +104,7 @@ function noteMenu(n: Note): Entry[] {
             <path fill="#fff3bc" d="M2 2H4V3H2V4H1V3H2Z" />
           </svg>
         </button>
-        <small v-if="localError">未保存</small>
+        <small v-if="desktopError">未保存</small>
       </div>
     </div>
   </template>

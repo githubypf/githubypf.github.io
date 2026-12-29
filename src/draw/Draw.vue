@@ -47,7 +47,11 @@ function load() {
     return restore(null)
   }
 }
-const state = reactive(load())
+let baseline = load()
+const state = reactive({
+  ...baseline,
+  sheets: { 16: baseline.sheets[16].slice(), 32: baseline.sheets[32].slice() },
+})
 const art = computed(() => state.sheets[state.size])
 const empty = computed(() => !art.value.some(Boolean))
 function stacks() {
@@ -61,9 +65,52 @@ let before: Art | undefined,
   pointer = -1,
   last = -1,
   frame = 0
-function save() {
+// A gesture may still be in progress when another tab paints. Keep the
+// changed pixels of that gesture, and rebase its undo snapshot as well.
+function sync(event?: StorageEvent) {
+  if (event && event.key !== key && event.key !== null) return
+  let latest
   try {
-    localStorage.setItem(key, JSON.stringify(state))
+    latest = restore(localStorage.getItem(key))
+  } catch {
+    temporary.value = true
+    return
+  }
+  for (const n of [16, 32] as const) {
+    const incoming = latest.sheets[n]
+    const old = baseline.sheets[n]
+    if (incoming.every((c, i) => c === old[i])) continue
+    const local = state.sheets[n]
+    let conflict = false
+    incoming.forEach((c, i) => {
+      if (c === old[i]) return
+      if (local[i] === old[i]) local[i] = c
+      else if (local[i] !== c) conflict = true
+      if (before && state.size === n) before[i] = c
+    })
+    history[n] = stacks()
+    if (state.size === n) {
+      note.value = conflict
+        ? '同一格有改动，保留了本页的笔触。'
+        : '已同步另一页的画作，撤销从这里开始。'
+      redraw()
+    }
+  }
+  baseline = latest
+}
+function save(field?: 'size' | 'ink' | 'grid') {
+  // Drawing and undo already synced before touching their history stacks.
+  if (field) sync()
+  const setting = field ?? 'size'
+  try {
+    // A background tab changing its pen must not switch the active canvas.
+    const raw = JSON.stringify({
+      ...baseline,
+      sheets: state.sheets,
+      [setting]: state[setting],
+    })
+    localStorage.setItem(key, raw)
+    baseline = restore(raw)
     temporary.value = false
   } catch {
     temporary.value = true
@@ -87,9 +134,11 @@ function redraw() {
 }
 function finish() {
   pointer = last = -1
+  if (!before) return
+  sync()
   const snapshot = before
   before = undefined
-  if (!snapshot || snapshot.every((c, i) => c === art.value[i])) return
+  if (snapshot.every((c, i) => c === art.value[i])) return
   stack.value.past.push(snapshot)
   if (stack.value.past.length > 48) stack.value.past.shift()
   stack.value.future = []
@@ -98,6 +147,7 @@ function finish() {
 }
 function step(redo = false) {
   finish()
+  sync()
   const { past, future } = stack.value
   const target = (redo ? future : past).pop()
   if (!target) return
@@ -112,12 +162,12 @@ function changeSize(n: Size) {
   state.size = n
   cursor.value = 0
   note.value = ''
-  save()
+  save('size')
   redraw()
 }
 function toggleGrid() {
   state.grid = !state.grid
-  save()
+  save('grid')
 }
 function chooseTool(i: number) {
   finish()
@@ -132,7 +182,7 @@ function chooseColor(color: string) {
   state.ink = color
   if (tool.value !== 3) tool.value = 0
   note.value = ''
-  save()
+  save('ink')
 }
 function place(i: number) {
   if (i < 0) {
@@ -259,6 +309,7 @@ watch(
 )
 onMounted(() => {
   paint()
+  window.addEventListener('storage', sync)
   window.addEventListener('keydown', shortcut)
   window.addEventListener('pagehide', finish)
   window.addEventListener('blur', finish)
@@ -266,6 +317,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   finish()
   cancelAnimationFrame(frame)
+  window.removeEventListener('storage', sync)
   window.removeEventListener('keydown', shortcut)
   window.removeEventListener('pagehide', finish)
   window.removeEventListener('blur', finish)

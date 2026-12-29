@@ -267,26 +267,56 @@ export const initial = {
   animation: true,
   text: 'Hi, 我是 YPF !\n欢迎来到我的像素世界\n今天也要开心呀 ~',
 }
+const prefsKey = 'ypf-os-v1'
 function readPrefs() {
   try {
-    return {
-      ...initial,
-      ...JSON.parse(localStorage.getItem('ypf-os-v1') || '{}'),
+    const data = {
+      ...structuredClone(initial),
+      ...JSON.parse(localStorage.getItem(prefsKey) || '{}'),
     } as typeof initial
+    if (
+      !data.bounds ||
+      typeof data.bounds !== 'object' ||
+      Array.isArray(data.bounds)
+    )
+      data.bounds = {}
+    return data
   } catch {
-    return { ...initial }
+    return structuredClone(initial)
   }
 }
-export const prefs = reactive(readPrefs())
+let savedPrefs = readPrefs()
+export const prefs = reactive(structuredClone(savedPrefs))
 export const localError = ref(false)
 watch(prefs, () => {
   try {
-    localStorage.setItem('ypf-os-v1', JSON.stringify(prefs))
+    // Merge only the changed preferences, not another tab's stale desktop.
+    const data = readPrefs()
+    let changed = false
+    for (const field of Object.keys(initial) as (keyof typeof initial)[]) {
+      if (JSON.stringify(prefs[field]) === JSON.stringify(savedPrefs[field]))
+        continue
+      Object.assign(data, { [field]: prefs[field] })
+      changed = true
+    }
+    if (!changed) return
+    localStorage.setItem(prefsKey, JSON.stringify(data))
+    savedPrefs = JSON.parse(JSON.stringify(prefs))
     localError.value = false
   } catch {
     localError.value = true
   }
 })
+function syncPreferences(event: StorageEvent) {
+  if (event.key !== prefsKey && event.key !== null) return
+  savedPrefs = readPrefs()
+  Object.assign(prefs, structuredClone(savedPrefs))
+}
+window.addEventListener('storage', syncPreferences)
+if (import.meta.hot)
+  import.meta.hot.dispose(() =>
+    window.removeEventListener('storage', syncPreferences),
+  )
 export const mobile = ref(false)
 export const windows = reactive<
   Record<

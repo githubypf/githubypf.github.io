@@ -2,7 +2,13 @@
 
 Vue 3、TypeScript 和 Vite 构建的像素风个人桌面。所有应用都在浏览器内运行。设置和便签使用本地存储，换设备不会同步。
 
-## 第二版操作指南
+## 从哪里开始
+
+- 想随便逛逛，先去[抽一张车票](https://githubypf.github.io/#/app/treasure/tickets)。选放松、探索或创作，点右边的票根看看邻座是谁。每五张有一张彩虹特别票。
+- 在[旅行足迹](https://githubypf.github.io/#/app/treasure/records)看猫狗亲密度和十类收集进度，点击一项就能接着玩。
+- 右键桌面或打开设置，进入[风景时钟](https://githubypf.github.io/#/app/scenery)。点伙伴和它聊天，按 Esc 或点右上角退出。选择「跟随昼夜」并点「设为壁纸」，本地时间每天 6 点换成风车花田，18 点换成星夜海湾。
+
+## 桌面操作
 
 - 电脑右键桌面空白处、应用图标、程序坞或文章列表，手机长按约半秒。按 Esc 关闭菜单，方向键和 Enter 可选择菜单项。按住 Shift 右键可使用原生菜单。
 - 从空白处拖动框选，或按 Ctrl / ⌘ 多选。拖动图标松开时会吸附网格。在桌面新建文件夹后，可勾选需要的应用。文件夹只包含快捷方式。
@@ -16,7 +22,7 @@ Vue 3、TypeScript 和 Vite 构建的像素风个人桌面。所有应用都在�
 - [待接入](https://githubypf.github.io/#/app/plan) 提供清单、项目链接和已接入功能入口。维护 `src/apps/Plan.vue` 中的 pending 和 done 即可更新进度。
 - 在桌面拖动小猫或小狗，点击抚摸、双击互动、右键或长按喂食、改名、换毛色或换伙伴。隐藏后可在设置中重新显示。
 - [音乐播放器](https://githubypf.github.io/#/app/music) 在独立的本地页面内加载 Webamp，选择自己的音频文件即可播放。最小化后可继续播放，关闭或刷新后需要重新选择文件。
-- [像素工坊](https://githubypf.github.io/#/app/studio) 支持 PNG、JPEG 和 WebP。本机处理，最长边 1920 像素，转换结果可下载或覆盖当前自定义壁纸。
+- [照片像素化](https://githubypf.github.io/#/app/studio/pixel)支持 PNG、JPEG 和 WebP。最长边 1920 像素，转换结果可下载或设为桌面壁纸。
 - [GitHub 热榜](https://githubypf.github.io/#/app/trending) 使用 [GitHubTrendingRSS](https://github.com/mshibanami/GitHubTrendingRSS) 的公开订阅。榜单更新取决于上游，热榜收藏只保存在当前浏览器。
 
 ### 开源许可
@@ -43,10 +49,15 @@ Vue 3、TypeScript 和 Vite 构建的像素风个人桌面。所有应用都在�
 
 - [专注小屋](https://githubypf.github.io/#/app/focus)可以设定任务、专注时长和休息时长，计时中点顶栏倒计时返回。10 秒试用不计入每日统计。
 - [像素手绘](https://githubypf.github.io/#/app/studio/draw)提供 16 × 16 和 32 × 32 画布、填色、取色、撤销和透明 PNG 下载。两种尺寸分别在浏览器中自动保存。
+- [拼豆图纸](https://githubypf.github.io/#/app/studio/beads)可直接接收手绘作品，也能从本机选图。调整格数和颜色上限，点色卡定位，导出带编号、颜色和数量的 A4 比例 PNG。色值仅供选色参考。
+- [拍立得](https://githubypf.github.io/#/app/studio/frame)提供相纸、贴纸、题字与日期，照片能拖动、旋转、缩放。成品为 1200 × 1440 像素 PNG。
+- [图片压缩](https://githubypf.github.io/#/app/studio/compress)可限制长边、调整质量、拖动滑块对比效果，导出 WebP 或 JPG。像素工坊里导入的照片仅在本机处理，关闭窗口前请先下载成品。
 - 工具箱新增[决定转盘](https://githubypf.github.io/#/app/tools/wheel)、[文本对比](https://githubypf.github.io/#/app/tools/compare)和[配色灵感](https://githubypf.github.io/#/app/tools/swatches)，也可以从桌面搜索直达。
 
 ## 游戏中心
 
+- 到[山湖夜市](https://githubypf.github.io/#/app/fair)捞一次金鱼、按小客人的要求送上一碗刨冰、在湖边放一朵烟花。每个摊位送一枚印章，集齐可在衣柜领取月兔灯。
+- [蝴蝶花圃](https://githubypf.github.io/#/app/games/flowers)与菜地共用晴天菜园入口。种下小雏菊、郁金香和薰衣草，浇水缩短等待时间，再点花盆拍下六种蝴蝶。
 - [菜园厨房](https://githubypf.github.io/#/app/kitchen)有五种食材、十道菜谱。任选两种食材开火，指针进绿区时调火。送餐会给伙伴一块专属饼干，晴天菜园的累计收获可增加亲密度奖励，不扣菜园库存。
 - [桌面水族箱](https://githubypf.github.io/#/app/aquarium)开缸送两条银条鱼，在山湖岛钓到的新品种会自动入住。点击水面投喂，点击鱼种卡片切换显示。电脑支持迷你模式。
 - [旅行拼图](https://githubypf.github.io/#/app/puzzle)有四幅风景和三档难度。点击或拖动交换两块，正确归位后固定。每关独立保存进度和最佳步数。
@@ -59,7 +70,8 @@ Vue 3、TypeScript 和 Vite 构建的像素风个人桌面。所有应用都在�
 - 从地图进入沙滩赶海，点小沙堆或让伙伴带路，每潮三件宝贝。营地可以给棉花糖翻面、连星星、点亮萤火灯。新增四种海边藏品和三枚露营徽章，原有十件收齐后会保留山湖篇金章。
 - 岛上天气按本机时间模拟。地图和钓鱼页可以切换晴天、小雨、晚霞、星夜或飘雪。雨天鱼咬钩更快，星夜去深水更容易钓到星夜鳟。
 - 小屋可以布置墙纸、地毯、盆栽、挂画。每类五款，图鉴数量和猫狗亲密度可以解锁新款，试摆不会覆盖之前的布置。
-- 在图鉴里点「拍张合照」，写一句话，就能把两只伙伴和湖畔落日存成一张 PNG 明信片。合照在本地生成。
+- [观鸟小径](https://githubypf.github.io/#/app/outing/birds)每轮有四只鸟，树上、溪边各两只。点它们拍照，再点图鉴查看观察笔记和拍摄位置。
+- 打开[萌宠衣柜](https://githubypf.github.io/#/app/wardrobe)给猫狗分别搭配头饰、颈饰和随身物。灰锁旁可查看获取条件。到[山湖图鉴](https://githubypf.github.io/#/app/outing/album)点「拍张合照」，挑选湖畔晚霞、观鸟小径或星夜营地，写上寄语，保存带有当前装扮的 PNG 明信片。
 - [旅行邮局](https://githubypf.github.io/#/app/outing/mail)有海上小火车、枫叶温泉乡和雪山极光三站。猫狗各有三封来信，离开网页仍按到达时间计时。拆信得饼干和亲密度，能将带日期和邮戳的信存成 PNG。
 - 出游记录保存在当前浏览器的 `ypf-outing-v1` 中。小猫的名字和毛色沿用桌面设置。玩法与像素场景在 `src/outing/`，入口在 `src/apps/Outing.vue`。
 
@@ -69,7 +81,7 @@ Vue 3、TypeScript 和 Vite 构建的像素风个人桌面。所有应用都在�
 - 在晴天菜园收菜、给画心那篇文章补上最后一格、在旧站的故事里打开电子钟，各得一枚印章。集齐后，桌宠会戴上小雏菊草帽，可在册子里摘戴。旧存档中已有收获也会获得对应印章。
 - 收菜提醒根据本机晴天菜园存档显示，不读取外站农场。可在寻宝册或设置中关闭桌面提示。收集记录保存在浏览器的 `ypf-treasure-v1` 中。文章与彩蛋的对应关系见 `src/adventure.ts`。
 
-## 游戏中心
+## 菜园和街机游戏
 
 - **晴天菜园** 是站内的像素种菜游戏。选种子后点空地播种，再点浇水可让剩余时间减半。收获时自动卖出，按订单奖励金币，点击带锁的地块依次扩地。进度存在当前浏览器的 `ypf-garden-v1`，按成熟时间计算离线生长，清理站点数据会丢失进度。作物和订单配置见 `src/games/garden.ts`。
 - **四季小农场** 通过沙箱 iframe 按需加载 [wangzifan396-wzf 的原作](https://wangzifan396-wzf.github.io/mini-browser-games/pocket-farm.html)，[项目地址](https://github.com/wangzifan396-wzf/mini-browser-games)。可用性取决于原站。浏览器限制第三方存储或弹窗时，可点「原站打开」。内嵌和原站的存档可能相互独立，切换前请通过「存档码」备份。
@@ -101,6 +113,7 @@ npm run dev
 - 在 `public/meadow.png` 替换壁纸，色调由 `src/style.css` 控制。
 - 在 `src/posts/` 添加 `YYYY-MM-DD-slug.md`。首行写一级标题，空一行后写摘要和正文。文章按文件名日期降序排列，链接形如 `#/post/2026-12-28-welcome`。发布后保留文件名可以保持链接有效。只放可信的 Markdown，渲染器允许 HTML。
 - 工具在 `src/apps/Tools.vue` 的 tools 数组注册，并在 convert 中添加转换逻辑。游戏在 `src/apps/Games.vue` 注册独立组件，可参考 Snake.vue 在失去焦点时暂停。
+- `src/navigation.ts` 维护搜索快捷方式与站内直达路径。在文章中可以用 `[试试甜品摊](#/app/fair/ice)` 打开玩法，关闭后继续阅读。增加像素工坊模式时，同步更新 `src/system.ts` 中的 `studioLinks` 和 `src/apps/Studio.vue` 的组件映射。
 
 ## 添加独立应用
 

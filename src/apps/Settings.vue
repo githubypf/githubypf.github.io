@@ -1,9 +1,13 @@
 <script setup lang="ts">
 import { prefs, initial, localError } from '../system'
 import { picture, upload, removePicture } from '../wallpaper'
-import { desk, resetLayout } from '../desktop'
+import { desk, desktopError, resetLayout } from '../desktop'
 import { classic, landscapes, openScenery, Field, Bay } from '../scenery'
 import { Maximize } from 'lucide-vue-next'
+function resetAppearance() {
+  const { text, petName, fish } = prefs
+  Object.assign(prefs, structuredClone(initial), { text, petName, fish })
+}
 const options = {
   pet: '桌面宠物',
   petHints: '桌宠、收菜与蝴蝶提醒',
@@ -75,19 +79,14 @@ const options = {
     <label v-for="(label, k) in options" :key="k"
       >{{ label }}<input type="checkbox" v-model="prefs[k]"
     /></label>
-    <button
-      class="btn"
-      @click="Object.assign(prefs, initial, { text: prefs.text })"
-    >
-      恢复默认外观
-    </button>
+    <button class="btn" @click="resetAppearance">恢复默认外观</button>
     <button class="btn" style="margin-left: 10px" @click="resetLayout">
       恢复默认布局
     </button>
     <p style="margin-top: 20px">
       <small>右键或长按打开菜单 · Alt + ` 切换窗口</small>
     </p>
-    <small v-if="localError">当前浏览器无法保存设置</small>
+    <small v-if="localError || desktopError">当前浏览器无法保存设置</small>
   </div>
 </template>
 <style scoped>

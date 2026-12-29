@@ -260,6 +260,8 @@ a {
 }
 .dock {
   display: flex;
+  width: max-content;
+  max-width: 96vw;
   position: absolute;
   bottom: calc(18px + env(safe-area-inset-bottom));
   left: 50%;
@@ -273,8 +275,23 @@ a {
     inset 0 1px 1px white;
   z-index: 99999;
 }
+.dock-rail {
+  display: flex;
+  gap: inherit;
+  min-width: 0;
+  margin: -18px -6px -11px;
+  padding: 18px 6px 11px;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  scroll-padding-inline: 8px;
+}
+.dock-rail::-webkit-scrollbar {
+  display: none;
+}
 .dock button {
   position: relative;
+  flex: none;
   width: clamp(40px, 3.8vw, 60px);
   aspect-ratio: 1;
 }
@@ -297,9 +314,10 @@ a {
   transition: transform 0.16s;
 }
 .dock span {
-  display: none;
   position: absolute;
-  top: -51px;
+  top: -43px;
+  pointer-events: none;
+  transform: translateX(-50%);
   font-size: 13px;
   font-weight: bold;
   background: #fffffff5;
@@ -311,9 +329,12 @@ a {
   .dock button:hover .pixel {
     transform: translateY(-8px) scale(1.17);
   }
-  .dock button:hover span {
-    display: block;
-  }
+}
+.dock button:only-child {
+  margin: 0;
+}
+.dock button:only-child:before {
+  display: none;
 }
 .dock .running:after {
   content: '';
@@ -568,13 +589,12 @@ small,
     background-position: 84% center;
   }
   .dock {
-    gap: 2vw;
+    gap: clamp(5px, 1.7vw, 10px);
     padding: 9px 3vw 13px;
     bottom: calc(14px + env(safe-area-inset-bottom));
   }
   .dock button {
-    width: 10vw;
-    max-width: 48px;
+    width: clamp(34px, 10vw, 46px);
   }
   .dock button:last-child {
     margin-left: 8px;

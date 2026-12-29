@@ -25,6 +25,7 @@ import {
   place,
 } from './trip'
 import { sprite, download } from './print'
+import { portrait } from './photo/portrait'
 import { openApp } from '../system'
 import Buddy from './Buddy.vue'
 import AwayScene from './AwayScene.vue'
@@ -95,23 +96,17 @@ async function save() {
   printing.value = true
   failed.value = false
   try {
-    const kitten = scene.querySelector('canvas')
-    const puppy = scene.querySelector<SVGSVGElement>('.pup')
-    const hat = scene.querySelector<SVGSVGElement>('.sun-hat,.hat')
-    const [backdrop, animal, cap] = await Promise.all([
+    const [backdrop, animal] = await Promise.all([
       sprite(scene.querySelector<SVGSVGElement>('.landscape')!),
-      puppy ? sprite(puppy) : kitten,
-      hat ? sprite(hat) : null,
+      portrait(scene.querySelector<HTMLElement>('.passenger')!),
     ])
-    if (slot !== picked.value || !animal) return
+    if (slot !== picked.value || scene !== card.value) return
     ctx.scale(4, 4)
     ctx.imageSmoothingEnabled = false
     ctx.fillStyle = '#fffcf0'
     ctx.fillRect(0, 0, 336, 231)
     ctx.drawImage(backdrop, 8, 8, 320, 134)
-    if (puppy) ctx.drawImage(animal, 52, 89, 44, 44)
-    else ctx.drawImage(animal, 52, 86, 44, 47)
-    if (cap) ctx.drawImage(cap, puppy ? 56 : 52, puppy ? 82 : 78, 34, 15)
+    animal(ctx, 52, 86, 44)
     ctx.save()
     ctx.translate(295, 41)
     ctx.rotate(0.17)

@@ -13,9 +13,18 @@ export function useReading(
   const size = ref(17)
   const progress = ref(0)
   const temporary = ref(false)
-  try {
-    const saved = JSON.parse(localStorage.getItem(key) || '{}')
-    if ([15, 17, 19, 21].includes(saved?.size)) size.value = saved.size
+  // Keep the latest position per article, without moving the open article
+  // while someone reads it in another tab. A finished mark is permanent.
+  function merge() {
+    const raw = localStorage.getItem(key)
+    let saved
+    try {
+      saved = JSON.parse(raw || '{}')
+    } catch {
+      // Allow the next user action to replace a damaged JSON snapshot.
+      temporary.value = true
+      return size.value
+    }
     for (const { slug } of posts) {
       const m = saved?.marks?.[slug]
       if (
@@ -25,23 +34,49 @@ export function useReading(
         m.percent >= 0 &&
         m.percent <= 100
       ) {
-        marks[slug] = {
-          percent: m.percent,
-          updated: m.updated,
-          finished: m.finished === true,
-        }
+        const local = marks[slug]
+        if (!local || m.updated > local.updated) {
+          marks[slug] = {
+            percent: m.percent,
+            updated: m.updated,
+            finished: m.finished === true || !!local?.finished,
+          }
+        } else if (m.finished === true) local.finished = true
       }
     }
+    return [15, 17, 19, 21].includes(saved?.size) ? saved.size : 17
+  }
+  try {
+    size.value = merge()
   } catch {
     temporary.value = true
   }
   let pending: number | undefined
+  let editedSize = false
+  function sync(event: StorageEvent) {
+    if (event.key !== key && event.key !== null) return
+    if (event.newValue === null) {
+      for (const slug of Object.keys(marks)) delete marks[slug]
+      return
+    }
+    try {
+      merge()
+    } catch {
+      temporary.value = true
+    }
+  }
   function flush() {
     if (pending === undefined) return
     clearTimeout(pending)
     pending = undefined
     try {
-      localStorage.setItem(key, JSON.stringify({ size: size.value, marks }))
+      const savedSize = merge()
+      localStorage.setItem(
+        key,
+        JSON.stringify({ size: editedSize ? size.value : savedSize, marks }),
+      )
+      temporary.value = false
+      editedSize = false
     } catch {
       temporary.value = true
     }
@@ -94,6 +129,7 @@ export function useReading(
   watch(
     size,
     () => {
+      editedSize = true
       save()
       restore()
     },
@@ -105,6 +141,7 @@ export function useReading(
     observer = new ResizeObserver(restore)
     observer.observe(viewport)
     window.addEventListener('pagehide', flush)
+    window.addEventListener('storage', sync)
     show()
   })
   onBeforeUnmount(() => {
@@ -112,6 +149,7 @@ export function useReading(
     viewport.removeEventListener('scroll', measure)
     observer.disconnect()
     window.removeEventListener('pagehide', flush)
+    window.removeEventListener('storage', sync)
   })
   return {
     marks,

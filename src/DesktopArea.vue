@@ -43,7 +43,14 @@ const editing = ref(false)
 const dialog = ref<HTMLDialogElement>(),
   name = ref(''),
   mode = ref(''),
-  folder = ref<Folder>()
+  folderId = ref<string>()
+const folder = computed(() => desk.folders.find((f) => f.id === folderId.value))
+watch(folder, (current) => {
+  if (!current && folderId.value && dialog.value?.open) {
+    dialog.value.close()
+    toast('这个文件夹已在另一页移除')
+  }
+})
 const details = computed(() => apps.find((a) => a.id === info.value))
 const width = ref(innerWidth),
   height = ref(innerHeight)
@@ -57,7 +64,7 @@ onUnmounted(() => window.removeEventListener('resize', resize))
 function modal(key: string, f?: Folder) {
   editing.value = key === 'folder' && !f?.ids.length
   mode.value = key
-  folder.value = f
+  folderId.value = f?.id
   name.value = f?.title || ''
   dialog.value?.showModal()
   nextTick(() => dialog.value?.querySelector('input')?.select())
@@ -67,7 +74,7 @@ watch(info, (id) => {
 })
 function clearDialog() {
   info.value = ''
-  folder.value = undefined
+  folderId.value = undefined
 }
 function saveFolder() {
   const title = name.value.trim()

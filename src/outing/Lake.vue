@@ -96,7 +96,10 @@ function cast() {
   }
 }
 function select(i: number) {
-  if (busy.value || i === spot.value) return
+  // The fish tank can request a new spot while the current cast is paused.
+  if (i === spot.value) return
+  clearTimeout(timer)
+  paused.value = false
   spot.value = i
   state.value = 'ready'
 }
