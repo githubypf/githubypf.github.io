@@ -13,7 +13,7 @@ const options = {
   petHints: '桌宠、收菜与蝴蝶提醒',
   clock: '桌面时钟',
   note: '桌面便签（电脑端）',
-  animation: '桌面和壁纸动效',
+  animation: '桌面、桌宠和壁纸动效',
 }
 </script>
 <template>

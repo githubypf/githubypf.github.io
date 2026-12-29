@@ -2,6 +2,7 @@
 import { ref, onUnmounted, watch, computed } from 'vue'
 import {
   Cookie,
+  Moon,
   Heart,
   Pencil,
   Check,
@@ -29,8 +30,11 @@ import {
 import Room from './Room.vue'
 import DecorPanel from './DecorPanel.vue'
 import Buddy from './Buddy.vue'
-defineProps<{ active: boolean }>()
+import { useMotion } from '../pets/useMotion'
+import { pose, type Action } from '../pets/motion'
+const props = defineProps<{ active: boolean }>()
 const friends = ['cat', 'dog'] as const
+const sittingCat = pose('idle', 0, false, 'cookie')
 const editing = ref(false)
 const arranging = ref(false)
 const preview = ref<number[]>()
@@ -40,12 +44,15 @@ function finishDecor() {
 }
 const name = ref('')
 const reaction = ref('')
-const mood = ref<'pet' | 'play' | 'feed'>()
+const {
+  action: mood,
+  motion,
+  start: animate,
+} = useMotion(() => props.active, 'cookie')
 const level = computed(() => [6, 20, 50].find((n) => n > affection.value))
 let timer: number
 function settle() {
   clearTimeout(timer)
-  mood.value = undefined
   reaction.value = ''
 }
 watch(
@@ -57,25 +64,38 @@ watch(
   { flush: 'sync' },
 )
 onUnmounted(settle)
-function react(action: typeof mood.value, text: string) {
+watch(() => mood.value === 'sleep', settle, { flush: 'sync' })
+function react(action: Action | undefined, text: string) {
   clearTimeout(timer)
-  mood.value = action
+  if (action) animate(action)
   reaction.value = text
-  timer = window.setTimeout(settle, 2100)
+  timer = window.setTimeout(settle, action === 'eat' ? 3100 : 2100)
+}
+function toggleNap() {
+  if (mood.value === 'sleep')
+    react('wake', isDog.value ? '醒啦！要出门吗？' : '伸个懒腰，喵～')
+  else
+    react(
+      'sleep',
+      isDog.value ? '在梦里追一会儿球……' : '把尾巴盖好，呼噜呼噜……',
+    )
 }
 function pat(id: Species) {
   if (trip.buddy !== id) {
     chooseBuddy(id)
     react('pet', '这次带我去玩吧！')
+  } else if (mood.value === 'sleep') {
+    toggleNap()
   } else {
     bond()
     react('pet', isDog.value ? '再挠挠耳朵嘛！' : '呼噜噜，手别停呀。')
   }
 }
 function snack() {
+  if (mood.value === 'eat') return
   if (!feed())
     return react(undefined, '钓到鱼、登顶或水漂达到 5 跳都能领饼干。')
-  react('feed', isDog.value ? '连碎屑都舔干净了。' : '咔嚓！再来一小块？')
+  react('eat', isDog.value ? '咔嚓！连碎屑也要吃掉。' : '咔嚓！再来一小块？')
 }
 function play() {
   if (mood.value === 'play') return
@@ -107,18 +127,16 @@ function saveName() {
         :class="[id, trip.buddy === id ? mood : '']"
         :aria-pressed="trip.buddy === id"
         :aria-label="
-          (trip.buddy === id ? '摸摸' : '选择') +
+          (trip.buddy !== id ? '选择' : mood === 'sleep' ? '叫醒' : '摸摸') +
           (id === 'cat' ? prefs.petName : trip.pupName)
         "
         @click="pat(id)"
       >
-        <Buddy :species="id" :closed="trip.buddy === id && mood === 'pet'" />
-        <Heart
-          v-if="trip.buddy === id && mood && mood !== 'play'"
-          class="love"
-          :size="28"
-          fill="#ff6372"
-          color="#9d2d3e"
+        <Buddy
+          :species="id"
+          :motion="
+            trip.buddy === id ? motion : id === 'cat' ? sittingCat : undefined
+          "
         />
         <b
           ><Check v-if="trip.buddy === id" :size="14" :stroke-width="3" />{{
@@ -126,7 +144,7 @@ function saveName() {
           }}</b
         >
       </button>
-      <i class="ball" :class="{ rolling: mood === 'play', reverse: isDog }"></i>
+      <i v-if="mood !== 'play'" class="ball"></i>
     </div>
     <DecorPanel
       v-if="arranging"
@@ -186,16 +204,21 @@ function saveName() {
         <button @click="play" :disabled="mood === 'play'">
           <CircleDot :size="17" />玩球
         </button>
-        <button @click="snack">
+        <button @click="toggleNap">
+          <Moon :size="17" />{{ mood === 'sleep' ? '叫醒' : '打个盹' }}
+        </button>
+        <button @click="snack" :disabled="mood === 'eat'">
           <Cookie :size="17" />喂饼干 × {{ trip.treats }}
         </button>
       </div>
       <div class="words" role="status">
         {{
           reaction ||
-          (prefs.pet
-            ? '点猫狗换个出游伙伴，回到桌面也有它陪你。'
-            : '桌宠已隐藏，依然可以一起出游。')
+          (mood === 'sleep'
+            ? '嘘，' + buddyName + '睡着了。轻轻点一下就能叫醒。'
+            : prefs.pet
+              ? '点猫狗换个出游伙伴，回到桌面也有它陪你。'
+              : '桌宠已隐藏，依然可以一起出游。')
         }}
         <button v-if="!prefs.pet" @click="prefs.pet = true">显示桌宠</button>
       </div>
@@ -237,7 +260,7 @@ function saveName() {
   filter: drop-shadow(0 3px #67311d52);
   transition: transform 0.2s;
 }
-.friend:hover .buddy {
+.friend:not(.sleep):hover .buddy {
   transform: translateY(-3%);
 }
 .friend b {
@@ -262,25 +285,6 @@ function saveName() {
   background: #ffcf56;
   box-shadow: 0 2px #58331d;
 }
-.love {
-  position: absolute;
-  top: -18%;
-  right: -2%;
-  animation: up 2.1s ease-out both;
-}
-@keyframes up {
-  0%,
-  100% {
-    opacity: 0;
-  }
-  20%,
-  80% {
-    opacity: 1;
-  }
-  to {
-    transform: translateY(-28px);
-  }
-}
 .ball {
   position: absolute;
   bottom: 16%;
@@ -294,43 +298,6 @@ function saveName() {
     inset -3px -4px #a5323847,
     0 3px #63312444;
   pointer-events: none;
-}
-.rolling {
-  animation: bounce 1.65s both;
-}
-.reverse {
-  animation-name: none;
-}
-.rolling.reverse {
-  left: auto;
-  right: 47%;
-  animation-name: bounce;
-}
-@keyframes bounce {
-  0%,
-  100% {
-    transform: none;
-  }
-  18% {
-    transform: translate(290%, -450%) rotate(210deg);
-  }
-  38% {
-    transform: translate(470%, 0) rotate(350deg);
-  }
-  60% {
-    transform: translate(-50%, -370%) rotate(-50deg);
-  }
-  80% {
-    transform: translate(-290%, 0) rotate(-240deg);
-  }
-}
-.play .buddy {
-  animation: hop 0.5s 0.95s;
-}
-@keyframes hop {
-  50% {
-    transform: translateY(-28%) rotate(-10deg);
-  }
 }
 .bio,
 .bio label,
@@ -397,7 +364,7 @@ form button,
 }
 .care {
   display: grid;
-  grid-template-columns: 1fr 1fr 1.25fr;
+  grid-template-columns: 1fr 0.9fr 1fr 1.25fr;
   gap: 12px;
 }
 .care button {
@@ -410,6 +377,9 @@ form button,
 }
 .care button:nth-child(2) {
   background: #b3e4ff;
+}
+.care button:nth-child(3) {
+  background: #e3d7ff;
 }
 .care button:last-child {
   background: #ffdd85;
@@ -446,7 +416,7 @@ form button,
   }
   .care {
     gap: 6px;
-    grid-template-columns: 1fr 0.9fr 1.45fr;
+    grid-template-columns: 1fr 1fr;
   }
   .care button {
     gap: 3px;

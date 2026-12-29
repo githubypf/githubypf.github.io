@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, computed } from 'vue'
+import { ref, onMounted, onUnmounted, computed, watch } from 'vue'
+import { useMotion } from './pets/useMotion'
+import type { Action } from './pets/motion'
 import Buddy from './outing/Buddy.vue'
 import {
   buddyName,
@@ -41,7 +43,7 @@ const props = defineProps<{ desktop: boolean }>()
 const cat = ref<HTMLButtonElement>()
 const width = ref(innerWidth),
   height = ref(innerHeight)
-const size = computed(() => (mobile.value ? 66 : 92))
+const size = computed(() => (mobile.value ? 68 : 100))
 const pad = computed(() => (mobile.value ? 77 : 32))
 const draft = ref<{ petX: number; petY: number }>()
 const pos = computed(() => {
@@ -66,15 +68,39 @@ const pos = computed(() => {
     width: size.value + 'px',
   }
 })
-const message = ref(''),
-  sleep = ref(false),
-  playing = ref(false)
-let playTime: number
+const {
+  action,
+  motion,
+  animated,
+  manualNap,
+  start: animate,
+} = useMotion(() => props.desktop)
+const sleep = computed(() => action.value === 'sleep')
+const blink = computed(
+  () =>
+    props.desktop && action.value === 'idle' && motion.value.frame % 58 === 54,
+)
+const lookX = ref(0),
+  lookY = ref(0)
+const message = ref('')
+const quick = ref(false)
+const anchor = computed(() => {
+  const x = parseFloat(pos.value.left) + size.value / 2
+  const y =
+    parseFloat(pos.value.top) - (wearingHat.value ? size.value * 0.22 : 0)
+  return {
+    left: Math.max(69, Math.min(width.value - 69, x)) + 'px',
+    top: Math.max(88, y - 5) + 'px',
+  }
+})
+const canOffer = computed(
+  () =>
+    props.desktop && !mobile.value && action.value === 'idle' && !message.value,
+)
 const showInvite = computed(
   () =>
-    props.desktop &&
-    !mobile.value &&
-    !message.value &&
+    canOffer.value &&
+    !quick.value &&
     prefs.petHints &&
     (ripe.value > 0 || visitors.value > 0 || mailReady.value),
 )
@@ -83,57 +109,101 @@ function followInvite() {
   if (visitors.value) return visitFlowers()
   if (ripe.value) return visitGarden()
 }
-function play() {
-  if (moved) return
-  speak(isDog.value ? '球球接住啦！' : '捉到啦！')
-  playing.value = true
-  clearTimeout(playTime)
-  playTime = window.setTimeout(() => (playing.value = false), 820)
+let moved = false,
+  last = Date.now()
+let idle: number, timer: number, hoverTimer: number
+function showQuick(e?: PointerEvent) {
+  if (e?.pointerType === 'touch' || !canOffer.value || start) return
+  clearTimeout(hoverTimer)
+  hoverTimer = window.setTimeout(() => {
+    if (canOffer.value && !start) quick.value = true
+  }, 220)
 }
-const lookX = ref(0),
-  lookY = ref(0),
-  blink = ref(false)
-let last = Date.now(),
-  timer: number,
-  idle: number,
-  moved = false
+function focusQuick() {
+  if (canOffer.value && cat.value?.matches(':focus-visible')) {
+    keepQuick()
+    quick.value = true
+  }
+}
+function hideQuick() {
+  clearTimeout(hoverTimer)
+  hoverTimer = window.setTimeout(() => (quick.value = false), 320)
+}
+function keepQuick() {
+  clearTimeout(hoverTimer)
+}
+watch(canOffer, (visible) => {
+  if (!visible) quick.value = false
+  else if (matchMedia('(hover: hover)').matches && cat.value?.matches(':hover'))
+    showQuick()
+})
+function clearReaction() {
+  last = Date.now()
+  clearTimeout(timer)
+  clearTimeout(hoverTimer)
+  quick.value = false
+  message.value = ''
+}
+watch(sleep, clearReaction, { flush: 'sync' })
+function react(next: Action, text = '', delay = 0) {
+  clearReaction()
+  animate(next)
+  if (!text) return
+  const show = () => {
+    message.value = text
+    timer = window.setTimeout(() => (message.value = ''), 1700)
+  }
+  if (delay && animated.value) timer = window.setTimeout(show, delay)
+  else show()
+}
+watch(isDog, clearReaction, { flush: 'sync' })
+function nap(manual = true) {
+  animate('sleep', manual)
+}
+function wake() {
+  react('wake', isDog.value ? '哈欠…伸个懒腰！' : '唔，睡得好香～', 820)
+}
+function pat() {
+  if (sleep.value) return wake()
+  bond()
+  const words = isDog.value
+    ? ['汪！', '蹭蹭你～', '耳朵也要挠～', '尾巴停不下来啦']
+    : ['喵～', '呼噜噜…', '再往左一点～', '再摸一下嘛']
+  react('pet', words[Math.floor(Math.random() * words.length)])
+}
+function eat() {
+  if (action.value === 'eat') return
+  bond()
+  if (!isDog.value) prefs.fish++
+  react(
+    'eat',
+    isDog.value ? '碗底也舔干净了！' : '第 ' + prefs.fish + ' 条，喵呜～',
+    2220,
+  )
+}
+function pet(e: MouseEvent) {
+  if ((moved && e.detail) || e.detail > 1) return
+  pat()
+}
+function play() {
+  if (!moved) react('play', isDog.value ? '球球接住啦！' : '捉到啦！', 1180)
+}
 function resize() {
   width.value = innerWidth
   height.value = innerHeight
 }
 function follow(e: PointerEvent) {
-  if (
-    !prefs.animation ||
-    matchMedia('(prefers-reduced-motion: reduce)').matches
-  )
-    return
+  if (!animated.value || !props.desktop || manualNap.value) return
   const rect = cat.value?.getBoundingClientRect()
   if (!rect) return
   const x = e.clientX - rect.x - rect.width * 0.4,
     y = e.clientY - rect.y - rect.height * 0.3
   if (Math.hypot(x, y) < 120) {
     last = Date.now()
-    sleep.value = false
+    if (sleep.value) wake()
   }
-  const dx = Math.round(2 * Math.sign(x)),
-    dy = Math.round(Math.sign(y))
-  lookX.value = dx
-  lookY.value = dy
-}
-function speak(text: string) {
-  sleep.value = false
-  last = Date.now()
-  message.value = text
-  clearTimeout(timer)
-  timer = window.setTimeout(() => (message.value = ''), 1900)
-}
-function pet(e: MouseEvent) {
-  if (moved && e.detail) return
-  bond()
-  const words = isDog.value
-    ? ['汪！', '蹭蹭你～', '一起去爬山？', '摇尾巴！']
-    : ['喵～', '呼噜噜…', '♥  ♥', '再摸一下嘛']
-  speak(words[Math.floor(Math.random() * words.length)])
+  lookX.value = Math.round(2 * Math.sign(x))
+  lookY.value = Math.round(Math.sign(y))
 }
 let start:
   { id: number; x: number; y: number; left: number; top: number } | undefined
@@ -155,6 +225,7 @@ function move(e: PointerEvent) {
   const dx = e.clientX - start.x,
     dy = e.clientY - start.y
   if (!moved && Math.hypot(dx, dy) < 6) return
+  if (!moved) react('drag')
   moved = true
   draft.value = {
     petX: Math.max(0, Math.min(1, (start.left + dx) / width.value)),
@@ -170,23 +241,31 @@ function finish(e: PointerEvent) {
   }
   start = undefined
   draft.value = undefined
+  if (action.value === 'drag') react('idle')
 }
 function menu(): Entry[] {
   return [
     {
       label: '摸摸' + buddyName.value,
       icon: Heart,
-      action: () => {
-        bond()
-        speak(isDog.value ? '摇尾巴 ♥' : '呼噜噜 ♥')
-      },
+      action: pat,
+    },
+    {
+      label: isDog.value ? '喂狗粮' : '喂小鱼',
+      icon: isDog.value ? Cookie : Fish,
+      action: eat,
+    },
+    {
+      label: sleep.value ? '叫醒' : '打个盹',
+      icon: Moon,
+      action: () => (sleep.value ? wake() : nap()),
     },
     {
       label: isDog.value ? '换小猫陪我' : '换小狗陪我',
       icon: isDog.value ? Cat : Dog,
       action: () => {
         chooseBuddy(isDog.value ? 'cat' : 'dog')
-        speak('我是' + buddyName.value + '！')
+        react('pet', '我是' + buddyName.value + '！')
       },
     },
     { label: '去伙伴小屋', icon: Heart, action: () => goOut('cabin') },
@@ -229,29 +308,6 @@ function menu(): Entry[] {
       action: () => (prefs.petHints = !prefs.petHints),
     },
     {
-      label: isDog.value ? '喂狗粮' : '喂小鱼',
-      icon: isDog.value ? Cookie : Fish,
-      action: () => {
-        bond()
-        if (isDog.value) speak('舔得干干净净！')
-        else {
-          prefs.fish++
-          speak('吃掉第 ' + prefs.fish + ' 条鱼！')
-        }
-      },
-    },
-    {
-      label: sleep.value ? '叫醒' : '打个盹',
-      icon: Moon,
-      action: () => {
-        if (sleep.value) speak('睡醒啦！')
-        else {
-          message.value = ''
-          sleep.value = true
-        }
-      },
-    },
-    {
       label: '换毛色',
       line: true,
       icon: Palette,
@@ -268,7 +324,7 @@ function menu(): Entry[] {
         const name = prompt('给伙伴取个名字（最多 8 个字）', buddyName.value)
         if (name?.trim()) {
           rename(name)
-          speak('我是' + buddyName.value)
+          react('pet', '我是' + buddyName.value)
         }
       },
     },
@@ -284,15 +340,19 @@ function menu(): Entry[] {
 onMounted(() => {
   window.addEventListener('resize', resize)
   window.addEventListener('pointermove', follow)
-  let step = 0
   idle = window.setInterval(() => {
-    if (!prefs.animation || document.hidden) return
-    if (Date.now() - last > 60000) sleep.value = true
-    blink.value = ++step % 32 === 0
-  }, 150)
+    if (
+      !animated.value ||
+      !props.desktop ||
+      document.hidden ||
+      action.value !== 'idle'
+    )
+      return
+    if (Date.now() - last > 60000) nap(false)
+  }, 1000)
 })
 onUnmounted(() => {
-  clearTimeout(playTime)
+  clearTimeout(hoverTimer)
   clearInterval(idle)
   clearTimeout(timer)
   window.removeEventListener('resize', resize)
@@ -303,10 +363,19 @@ onUnmounted(() => {
   <button
     class="pet"
     ref="cat"
+    :data-action="action"
+    :data-buddy="isDog ? 'dog' : 'cat'"
     :style="pos"
-    :title="buddyName + ' · 拖动移动，右键或长按互动'"
-    :aria-label="'桌面宠物 ' + buddyName"
+    :aria-label="
+      '桌面宠物 ' +
+      buddyName +
+      (sleep ? '，正在打盹，点击叫醒' : '，点击摸摸，右键或长按互动')
+    "
     v-context="menu"
+    @pointerenter="showQuick"
+    @pointerleave="hideQuick"
+    @focus="focusQuick"
+    @blur="hideQuick"
     @pointerdown="drag"
     @pointermove="move"
     @pointerup="finish"
@@ -315,20 +384,47 @@ onUnmounted(() => {
     @click="pet"
     @dblclick="play"
   >
-    <span
-      class="speech"
-      :class="{ raised: wearingHat }"
-      v-if="message || (sleep && !showInvite)"
-      >{{ message || 'Zzz…' }}</span
-    >
     <Buddy
       class="portrait"
-      :class="{ playing }"
-      :closed="sleep || blink"
-      :dx="lookX"
-      :dy="lookY"
+      :class="{ playing: action === 'play' }"
+      :motion="motion"
+      :closed="blink"
+      :dx="action === 'idle' && animated ? lookX : 0"
+      :dy="action === 'eat' ? 1 : action === 'idle' && animated ? lookY : 0"
     />
   </button>
+  <span v-if="message" role="status" class="speech words" :style="anchor">{{
+    message
+  }}</span>
+  <div
+    v-if="canOffer && quick"
+    class="pet-care"
+    role="group"
+    :aria-label="'照顾' + buddyName"
+    :style="anchor"
+    @pointerenter="keepQuick"
+    @pointerleave="hideQuick"
+    @focusin="keepQuick"
+    @focusout="hideQuick"
+  >
+    <button title="摸摸" aria-label="摸摸" @click="pat">
+      <Heart :size="18" fill="#ff8591" />
+    </button>
+    <button
+      :title="isDog ? '喂狗粮' : '喂小鱼'"
+      :aria-label="isDog ? '喂狗粮' : '喂小鱼'"
+      @click="eat"
+    >
+      <Cookie v-if="isDog" :size="19" fill="#ffc16a" /><Fish
+        v-else
+        :size="20"
+        fill="#7bd9ec"
+      />
+    </button>
+    <button title="打个盹" aria-label="打个盹" @click="nap()">
+      <Moon :size="18" fill="#ffcb56" />
+    </button>
+  </div>
   <button
     v-if="showInvite"
     class="speech invite"
@@ -370,16 +466,43 @@ onUnmounted(() => {
 .portrait {
   width: 100%;
   filter: drop-shadow(0 2px 1px #23274445);
-  animation: breathe 3s ease-in-out infinite;
   transform-origin: center bottom;
 }
-.pet:active .portrait {
-  animation: none;
-  transform: scale(1.05, 0.96);
+.pet[data-action='drag']:before {
+  opacity: 0.45;
+  transform: scale(0.64);
+}
+.pet-care,
+.words {
+  transform: translate(-50%, -100%);
+}
+.pet-care {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px;
+  background: #fffef1;
+  border: 2px solid #29314e;
+  box-shadow: 2px 2px #19233444;
+  border-radius: 15px;
+  color: #332d44;
+}
+.pet-care button {
+  border-radius: 10px;
+  width: 32px;
+  height: 31px;
+}
+.pet-care button:hover,
+.pet-care button:focus-visible {
+  background: #ffe5bd;
+}
+.words {
+  pointer-events: none;
+  max-width: min(95vw, 136px);
 }
 .speech {
   position: absolute;
-  bottom: 105%;
   font-size: 13px;
   font-weight: bold;
   background: #fffceb;
@@ -387,11 +510,10 @@ onUnmounted(() => {
   border: 2px solid;
   border-radius: 11px;
   padding: 4px 8px;
-  white-space: nowrap;
+  width: max-content;
+  text-align: center;
+  overflow-wrap: anywhere;
   box-shadow: 2px 2px #19233444;
-}
-.speech.raised {
-  bottom: 124%;
 }
 .invite {
   bottom: auto;
@@ -416,13 +538,8 @@ onUnmounted(() => {
 .invite .pixel {
   width: 20px;
 }
-@keyframes breathe {
-  50% {
-    transform: scaleY(0.975);
-  }
-}
 .pet .portrait.playing {
-  animation: pounce 0.8s ease-in-out;
+  animation: pounce 1.4s ease-in-out;
 }
 @keyframes pounce {
   20% {

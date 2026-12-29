@@ -3,6 +3,8 @@ import { computed, ref, watchEffect } from 'vue'
 import { prefs } from './system'
 import StrawHat from './StrawHat.vue'
 import { wearingHat } from './adventure'
+import type { Motion } from './pets/motion'
+import { movingCat } from './pets/cat'
 import {
   PATTERNS,
   PATTERN_BUILD,
@@ -12,8 +14,21 @@ import {
   composeSit,
 } from './vendor/pet'
 
-const props = defineProps<{ closed?: boolean; dx?: number; dy?: number }>()
+const props = defineProps<{
+  closed?: boolean
+  dx?: number
+  dy?: number
+  motion?: Motion
+}>()
 const canvas = ref<HTMLCanvasElement>()
+const animate = computed(() => movingCat(prefs.coat))
+const hatPose = computed(() => {
+  const m = props.motion
+  if (!m) return
+  return {
+    transform: `translate(${(m.headX * 100) / 124}%, ${(m.headY * 100) / 132}%) rotate(${m.tilt}deg)`,
+  }
+})
 const sprite = computed(() => {
   const i = prefs.coat
   return buildSprite(28, 31, () =>
@@ -23,6 +38,10 @@ const sprite = computed(() => {
 watchEffect(() => {
   const ctx = canvas.value?.getContext('2d')
   if (!ctx) return
+  if (props.motion) {
+    animate.value(ctx, props.motion, props.closed, props.dx, props.dy)
+    return
+  }
   const p = PATTERNS[prefs.coat]
   const paint: Record<string, string> = {
     C: p.coat,
@@ -79,7 +98,10 @@ watchEffect(() => {
 <template>
   <span class="portrait" aria-hidden="true">
     <canvas ref="canvas" width="124" height="132"></canvas>
-    <StrawHat class="hat" v-if="wearingHat" />
+    <span v-if="wearingHat && motion" class="crown" :style="hatPose">
+      <StrawHat class="hat" />
+    </span>
+    <StrawHat class="hat" v-else-if="wearingHat" />
   </span>
 </template>
 <style scoped>
@@ -91,6 +113,12 @@ canvas {
   width: 100%;
   display: block;
   image-rendering: pixelated;
+}
+.crown {
+  position: absolute;
+  inset: 0;
+  transform-origin: 38.70968% 27.27273%;
+  pointer-events: none;
 }
 .hat {
   position: absolute;
