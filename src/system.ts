@@ -179,9 +179,9 @@ export const apps: Application[] = [
     id: 'treasure',
     title: '寻宝册',
     icon: 'treasure',
-    width: 568,
-    height: 618,
-    component: defineAsyncComponent(() => import('./apps/Treasure.vue')),
+    width: 616,
+    height: 680,
+    component: defineAsyncComponent(() => import('./passport/Passport.vue')),
   },
   {
     id: 'focus',

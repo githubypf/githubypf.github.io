@@ -15,7 +15,7 @@ import Nursery from './flowers/Nursery.vue'
 import {
   butterflies,
   butterflyCount,
-  nursery,
+  visitors as arrived,
   showFlowers,
 } from './flowers/garden'
 import { discover, reportGarden } from '../adventure'
@@ -40,10 +40,6 @@ const warning = ref('')
 const order = computed(() => orders[garden.value.ordersDone % orders.length])
 const ripe = computed(
   () => garden.value.plots.filter((p) => p && p.ready <= now.value).length,
-)
-const arrived = computed(
-  () =>
-    nursery.pots.filter((p) => p && !p.recorded && p.ready <= now.value).length,
 )
 const tiles = computed(() =>
   garden.value.plots.map((plot) => {

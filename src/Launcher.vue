@@ -1,13 +1,10 @@
 <script setup lang="ts">
 import { computed, ref, onMounted, watch, nextTick } from 'vue'
 import { Search, X } from 'lucide-vue-next'
-import { apps, openApp, windows, activityLinks, openActivity } from './system'
+import { apps, openApp, windows } from './system'
 import { appMenu } from './desktop'
 import { vContext } from './context'
-import { goOut, type Place } from './outing/trip'
-import { visitFlowers, visitGarden } from './adventure'
-import { openScenery } from './scenery'
-import { visitFair } from './fair/ticket'
+import { shortcuts } from './navigation'
 
 const props = defineProps<{ search: boolean }>()
 const emit = defineEmits<{ close: [] }>()
@@ -64,68 +61,6 @@ const aliases: Record<string, string> = {
   birds: '拍照 摄影 找鸟',
   settings: '偏好 壁纸 换背景 花田 海湾 昼夜',
 }
-const routes: Partial<Record<Place, string>> = {
-  lake: '湖边钓鱼',
-  hike: '爬山远足',
-  beach: '沙滩赶海',
-  skip: '打水漂',
-  camp: '露营 烤棉花糖',
-  mail: '旅行邮局 来信',
-  birds: '观鸟小径',
-  cabin: '伙伴小屋',
-  album: '图鉴 合照',
-}
-const shortcuts: Item[] = [
-  {
-    id: 'scoop',
-    title: '捞金鱼',
-    words: '抓鱼 纸网',
-    icon: 'fair',
-    run: () => visitFair('scoop'),
-  },
-  {
-    id: 'ice',
-    title: '甜品摊',
-    words: '刨冰 甜点 冰淇淋',
-    icon: 'fair',
-    run: () => visitFair('ice'),
-  },
-  {
-    id: 'sky',
-    title: '湖上烟花',
-    words: '放烟花 烟火',
-    icon: 'fair',
-    run: () => visitFair('sky'),
-  },
-  {
-    id: 'scenery',
-    title: '风景时钟',
-    words: '动态壁纸 屏保 花田 海湾 休息',
-    icon: 'outing',
-    run: openScenery,
-  },
-  ...activityLinks.map((link) => ({
-    title: link.title,
-    icon: link.app,
-    id: link.id,
-    words: link.words,
-    run: () => openActivity(link),
-  })),
-  { id: 'garden', title: '晴天菜园', icon: 'games', run: () => visitGarden() },
-  {
-    id: 'flowers',
-    title: '蝴蝶花圃',
-    words: '种花 养花 拍照',
-    icon: 'games',
-    run: visitFlowers,
-  },
-  ...Object.entries(routes).map(([id, title]) => ({
-    id,
-    title,
-    icon: id === 'mail' ? 'letter' : 'outing',
-    run: () => goOut(id as Place),
-  })),
-]
 const query = ref('')
 const box = ref<HTMLInputElement>()
 const list = ref<HTMLElement>()

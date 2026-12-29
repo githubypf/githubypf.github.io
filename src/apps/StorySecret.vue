@@ -2,7 +2,8 @@
 import { nextTick, ref } from 'vue'
 import { BookOpen, Power, RotateCcw } from 'lucide-vue-next'
 import { complete, discover, type Story } from '../adventure'
-import { now, openApp } from '../system'
+import { now } from '../system'
+import { openBook } from '../passport/pages'
 
 const props = defineProps<{ kind: Story }>()
 const name = props.kind === 'heart' ? '像素心' : '旧时钟'
@@ -111,7 +112,7 @@ function move(e: KeyboardEvent) {
       </p>
       <div role="status">{{ hint }}</div>
       <div v-if="revealed" class="actions" ref="actions">
-        <button class="btn" @click="openApp('treasure')">
+        <button class="btn" @click="openBook('stamps')">
           <BookOpen :size="16" />打开寻宝册
         </button>
         <button v-if="kind === 'heart'" @click="reset">

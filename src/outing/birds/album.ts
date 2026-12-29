@@ -76,6 +76,12 @@ function load() {
 }
 export const album = ref(load())
 export const birdCount = computed(() => album.value.filter(Boolean).length)
+function sync(event: StorageEvent) {
+  if (event.key === key || event.key === null) album.value = load()
+}
+window.addEventListener('storage', sync)
+if (import.meta.hot)
+  import.meta.hot.dispose(() => window.removeEventListener('storage', sync))
 export function record(i: number, spot: number, light: number) {
   album.value[i] = {
     spot,

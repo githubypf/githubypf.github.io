@@ -55,6 +55,8 @@ onMounted(() => {
   wake()
 })
 onUnmounted(() => {
+  if (location.hash === '#/app/scenery')
+    history.replaceState(null, '', location.pathname + location.search)
   clearTimeout(rest)
   clearTimeout(clear)
 })

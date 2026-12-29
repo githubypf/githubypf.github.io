@@ -2,6 +2,7 @@
 import { computed, defineAsyncComponent } from 'vue'
 import { currentGame, openApp } from '../system'
 import { visitFair, stamps } from '../fair/ticket'
+import { openBook } from '../passport/pages'
 import { ArrowLeft, ExternalLink, Gamepad2 } from 'lucide-vue-next'
 import Snake from './Snake.vue'
 import Pairs from './Pairs.vue'
@@ -148,7 +149,7 @@ const game = computed(() => games.find((g) => g.art === currentGame.value))
         <button
           v-if="game.art === 'garden'"
           class="journal"
-          @click="openApp('treasure')"
+          @click="openBook('stamps')"
         >
           <Pixel name="treasure" />寻宝册
         </button>

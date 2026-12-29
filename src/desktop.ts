@@ -110,6 +110,7 @@ export function closeApp(id: string) {
   if (id === 'games') currentGame.value = ''
   if (
     location.hash === '#/app/' + id ||
+    location.hash.startsWith('#/app/' + id + '/') ||
     (id === 'news' && location.hash === '#/app/trending') ||
     (id === 'blog' && location.hash.startsWith('#/post/'))
   )

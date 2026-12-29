@@ -1,4 +1,5 @@
 import { computed, reactive, ref } from 'vue'
+import { now } from '../../system'
 
 export const flowers = [
   { name: '小雏菊', seconds: 12 },
@@ -58,6 +59,12 @@ function read() {
   return { album, pots }
 }
 export const nursery = reactive(read())
+export const visitors = computed(
+  () =>
+    nursery.pots.filter(
+      (p) => p && !p.recorded && p.ready <= now.value.getTime(),
+    ).length,
+)
 export const butterflyCount = computed(
   () => nursery.album.filter((n) => n > 0).length,
 )

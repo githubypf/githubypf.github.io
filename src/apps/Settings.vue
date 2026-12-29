@@ -6,7 +6,7 @@ import { classic, landscapes, openScenery, Field, Bay } from '../scenery'
 import { Maximize } from 'lucide-vue-next'
 const options = {
   pet: '桌面宠物',
-  petHints: '桌宠互动与收菜提醒',
+  petHints: '桌宠、收菜与蝴蝶提醒',
   clock: '桌面时钟',
   note: '桌面便签（电脑端）',
   animation: '桌面和壁纸动效',

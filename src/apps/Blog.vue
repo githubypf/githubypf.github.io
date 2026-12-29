@@ -17,6 +17,7 @@ import StorySecret from './StorySecret.vue'
 import { stories, type Story } from '../adventure'
 import Books from '../blog/Books.vue'
 import { useReading } from '../blog/reading'
+import { launchPath } from '../navigation'
 const onlyFavorites = ref(false)
 function postUrl(slug: string) {
   return location.origin + location.pathname + '#/post/' + slug
@@ -69,6 +70,8 @@ const posts = Object.entries(files)
   })
   .sort((a, b) => b.date.localeCompare(a.date))
 const current = ref<(typeof posts)[number]>()
+// Resolve a deep link before the reading watcher needs the mounted viewport.
+route()
 const secret = computed(() =>
   (Object.keys(stories) as Story[]).find(
     (id) => stories[id] === current.value?.slug,
@@ -95,11 +98,25 @@ const html = computed(() =>
 function route() {
   current.value = posts.find((p) => '#/post/' + p.slug === location.hash)
 }
+// Keep the article open behind the activity. Modified clicks still open a link.
+function tryActivity(event: MouseEvent) {
+  if (
+    event.button ||
+    event.defaultPrevented ||
+    event.ctrlKey ||
+    event.metaKey ||
+    event.altKey ||
+    event.shiftKey ||
+    !(event.target instanceof Element)
+  )
+    return
+  const hash = event.target.closest('a')?.getAttribute('href')
+  if (hash?.startsWith('#/app/') && launchPath(hash)) event.preventDefault()
+}
 function back() {
   history.replaceState(null, '', location.pathname + location.search)
   current.value = undefined
 }
-route()
 onMounted(() => window.addEventListener('hashchange', route))
 onUnmounted(() => window.removeEventListener('hashchange', route))
 const query = ref('')
@@ -168,7 +185,11 @@ function randomPost() {
       <div class="page" :style="{ fontSize: size + 'px' }">
         <small>{{ current.date }}</small>
         <h1>{{ current.title }}</h1>
-        <div :class="{ 'pixel-text': secret === 'heart' }" v-html="html"></div>
+        <div
+          :class="{ 'pixel-text': secret === 'heart' }"
+          @click="tryActivity"
+          v-html="html"
+        ></div>
         <StorySecret v-if="secret" :key="secret" :kind="secret" />
         <div class="last">
           <button :disabled="marks[current.slug]?.finished" @click="finish">

@@ -193,7 +193,7 @@ function follow(id: (typeof stamps)[number]) {
 </template>
 <style scoped>
 .journal {
-  min-height: 100%;
+  min-height: calc(100% - 47px);
   color: #392e29;
   background-color: #fff9e8;
   background-image:

@@ -9,6 +9,7 @@ import {
 } from 'vue'
 import {
   Search,
+  Flower2,
   Wifi,
   WifiOff,
   BatteryFull,
@@ -21,13 +22,10 @@ import {
 } from 'lucide-vue-next'
 import {
   apps,
-  newsTab,
   now,
   windows,
   focusApp,
   openApp,
-  activityLinks,
-  openActivity,
   prefs,
   resize,
   mobile,
@@ -40,12 +38,14 @@ import Stickies from './Stickies.vue'
 import Launcher from './Launcher.vue'
 import { appMenu, closeApp, dock, desk } from './desktop'
 import { picture } from './wallpaper'
-import { landscape, clockOpen, openScenery } from './scenery'
-import { stalls, visitFair } from './fair/ticket'
+import { landscape, clockOpen } from './scenery'
+import { launchPath } from './navigation'
+import { openBook } from './passport/pages'
+import { visitors } from './games/flowers/garden'
 import { popup, vContext, toast } from './context'
-import { followProgress, ripe, visitFlowers, visitGarden } from './adventure'
+import { followProgress, ripe, visitFlowers } from './adventure'
 import GiftNotice from './GiftNotice.vue'
-import { syncTrip, mailReady, goOut, places } from './outing/trip'
+import { syncTrip, mailReady, goOut } from './outing/trip'
 import { focusBadge, timer as focusTimer } from './focus/timer'
 
 const LandscapeClock = defineAsyncComponent(() => import('./scenery/Clock.vue'))
@@ -135,30 +135,9 @@ function keydown(e: KeyboardEvent) {
   }
 }
 function followLink() {
-  if (location.hash === '#/app/scenery') return openScenery()
-  clockOpen.value = false
-  const stall = stalls.find((id) => location.hash === '#/app/fair/' + id)
-  if (stall) return visitFair(stall)
-  if (location.hash === '#/app/fair') return visitFair()
-  if (location.hash === '#/app/games/flowers') return visitFlowers()
-  if (location.hash === '#/app/games/garden') return visitGarden()
-  const task = activityLinks.find(
-    (link) => location.hash === '#/app/' + link.app + '/' + link.id,
-  )
-  if (task) return openActivity(task)
-  const site = places.find((id) => location.hash === '#/app/outing/' + id)
-  if (site) return goOut(site)
-  if (location.hash === '#/app/news') newsTab.value = 'daily'
-  if (location.hash === '#/app/trending') {
-    newsTab.value = 'trending'
-    openApp('news')
-    return
-  }
-  if (location.hash.startsWith('#/app/')) {
-    const app = apps.find((a) => !a.url && '#/app/' + a.id === location.hash)
-    if (app) openApp(app.id)
-  }
+  if (location.hash !== '#/app/scenery') clockOpen.value = false
   if (location.hash.startsWith('#/post/')) openApp('blog')
+  else launchPath(location.hash)
 }
 function sync() {
   online.value = navigator.onLine
@@ -277,18 +256,32 @@ function drag(e: PointerEvent, id: string, size = false) {
       <button
         v-if="mobile && prefs.petHints"
         class="quest"
-        @click="mailReady ? goOut('mail') : launch('treasure')"
-        :title="mailReady ? '有新的旅行来信' : '打开寻宝册'"
+        @click="
+          mailReady
+            ? goOut('mail')
+            : visitors
+              ? visitFlowers()
+              : openBook('stamps')
+        "
+        :title="
+          mailReady ? '有新的旅行来信' : visitors ? '蝴蝶来啦' : '打开寻宝册'
+        "
         :aria-label="
           mailReady
             ? '有新的旅行来信'
-            : ripe
-              ? '打开寻宝册，' + ripe + ' 株菜可收获'
-              : '打开寻宝册'
+            : visitors
+              ? '花圃里有 ' + visitors + ' 只蝴蝶'
+              : ripe
+                ? '打开寻宝册，' + ripe + ' 株菜可收获'
+                : '打开寻宝册'
         "
       >
         <template v-if="mailReady"
           ><Pixel name="letter" /><span>来信</span><i>1</i></template
+        >
+        <template v-else-if="visitors"
+          ><Flower2 :size="18" /><span>蝴蝶</span
+          ><i>{{ visitors }}</i></template
         >
         <template v-else
           ><Pixel name="treasure" /><span>寻宝</span

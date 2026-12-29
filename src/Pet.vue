@@ -13,7 +13,17 @@ import {
   shade,
   changeCoat,
 } from './outing/trip'
-import { found, complete, ripe, visitGarden, wearingHat } from './adventure'
+import {
+  found,
+  complete,
+  ripe,
+  visitGarden,
+  visitFlowers,
+  wearingHat,
+} from './adventure'
+import { visitors } from './games/flowers/garden'
+import { openBook } from './passport/pages'
+import { visitFair } from './fair/ticket'
 import { prefs, mobile, openApp } from './system'
 import { vContext, type Entry } from './context'
 import {
@@ -23,6 +33,7 @@ import {
   Mountain,
   Cookie,
   Carrot,
+  Flower2,
   Shirt,
   ChevronRight,
   Fish,
@@ -74,8 +85,14 @@ const showInvite = computed(
     !mobile.value &&
     !message.value &&
     prefs.petHints &&
-    (ripe.value > 0 || mailReady.value || !sleep.value),
+    (ripe.value > 0 || visitors.value > 0 || mailReady.value || !sleep.value),
 )
+function followInvite() {
+  if (mailReady.value) return goOut('mail')
+  if (visitors.value) return visitFlowers()
+  if (ripe.value) return visitGarden()
+  openBook(complete.value ? 'tickets' : 'stamps')
+}
 function play() {
   if (moved) return
   speak(isDog.value ? '球球接住啦！' : '捉到啦！')
@@ -178,6 +195,9 @@ function menu(): Entry[] {
       icon: Mountain,
       children: [
         { label: '打开地图', action: () => goOut('map') },
+        { label: '逛山湖夜市', action: () => visitFair() },
+        { label: '蝴蝶花圃', action: visitFlowers },
+        { label: '随心逛逛', action: () => openBook('tickets') },
         {
           label: mailReady.value ? '拆旅行来信' : '旅行邮局',
           action: () => goOut('mail'),
@@ -194,7 +214,7 @@ function menu(): Entry[] {
       label: '打开寻宝册',
       icon: BookOpen,
       hint: found.value.length + '/3',
-      action: () => openApp('treasure'),
+      action: () => openBook('stamps'),
     },
     {
       label: '去晴天菜园',
@@ -312,21 +332,14 @@ onUnmounted(() => {
       top:
         'max(44px, calc(' + pos.top + ' - ' + (wearingHat ? 64 : 48) + 'px))',
     }"
-    @click="
-      mailReady
-        ? goOut('mail')
-        : ripe
-          ? visitGarden()
-          : complete
-            ? goOut('lake')
-            : openApp('treasure')
-    "
+    @click="followInvite"
   >
     <template v-if="mailReady"><Pixel name="letter" />来信啦</template>
+    <template v-else-if="visitors"><Flower2 :size="17" />蝴蝶来啦</template>
     <template v-else-if="ripe"
       ><Carrot :size="17" fill="#ffb461" />{{ ripe }} 株菜熟啦</template
     >
-    <template v-else-if="complete"><Pixel name="outing" />去钓鱼吧</template>
+    <template v-else-if="complete"><Pixel name="outing" />抽张车票</template>
     <template v-else
       ><Pixel name="treasure" />{{
         found.length ? '继续寻宝' : '一起寻宝'
