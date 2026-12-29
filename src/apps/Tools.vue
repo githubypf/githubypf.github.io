@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { ref, computed, shallowRef, watch } from 'vue'
-import { toolRequest, openStudio } from '../system'
+import { ref, computed, shallowRef, watch, defineAsyncComponent } from 'vue'
+import { toolRequest, openStudio, openApp, activityLinks } from '../system'
+import { copyLink } from '../context'
 import Wheel from '../tools/Wheel.vue'
 import Compare from '../tools/Compare.vue'
 import Swatches from '../tools/Swatches.vue'
@@ -18,8 +19,38 @@ import {
   ImageDown,
   Grid2x2,
   Camera,
+  Network,
+  Quote,
+  QrCode,
+  Search,
+  Blocks,
 } from 'lucide-vue-next'
+defineProps<{ active: boolean }>()
 const tools = [
+  {
+    id: 'mind',
+    name: '思维导图',
+    hint: '大纲变导图 · 导出',
+    icon: Network,
+    color: '#c4f1de',
+    component: defineAsyncComponent(() => import('../tools/mind/Mind.vue')),
+  },
+  {
+    id: 'card',
+    name: '文字卡片',
+    hint: '为喜欢的句子配图',
+    icon: Quote,
+    color: '#ffdae0',
+    component: defineAsyncComponent(() => import('../tools/card/Card.vue')),
+  },
+  {
+    id: 'qr',
+    name: '二维码',
+    hint: '生成 · 从图片识别',
+    icon: QrCode,
+    color: '#cde4ff',
+    component: defineAsyncComponent(() => import('../tools/qr/Qr.vue')),
+  },
   {
     id: 'wheel',
     name: '决定转盘',
@@ -93,6 +124,65 @@ const tool = shallowRef<(typeof tools)[number]>(),
   mode = ref(false),
   copy = ref('')
 const id = computed(() => tool.value?.id)
+const panel = ref<HTMLElement>()
+const filter = ref('')
+const words = new Map<string, string>(
+  activityLinks.map((link) => [link.id, link.words]),
+)
+function find(t: { id: string; name: string; hint: string }) {
+  return [t.name, t.hint, t.id, words.get(t.id)]
+    .join(' ')
+    .toLowerCase()
+    .includes(filter.value.trim().toLowerCase())
+}
+const matches = computed(() => tools.filter(find))
+const photos = [
+  {
+    id: 'compress',
+    name: '图片压缩',
+    hint: '缩小尺寸 · 转格式',
+    icon: ImageDown,
+    color: '#c4eeff',
+  },
+  {
+    id: 'frame',
+    name: '拍立得',
+    hint: '给照片贴张贴纸',
+    icon: Camera,
+    color: '#ffdeea',
+  },
+  {
+    id: 'beads',
+    name: '拼豆图纸',
+    hint: '生成编号图 · 色卡',
+    icon: Grid2x2,
+    color: '#fff0af',
+  },
+  {
+    id: 'pixel',
+    name: '照片像素化',
+    hint: '像素风 · 设为壁纸',
+    icon: Blocks,
+    color: '#d5deff',
+  },
+] as const
+const images = computed(() => photos.filter(find))
+function shareTool(id: string) {
+  copyLink(location.origin + location.pathname + '#/app/tools/' + id)
+}
+function back() {
+  tool.value = undefined
+  if (location.hash.startsWith('#/app/tools/'))
+    history.replaceState(null, '', '#/app/tools')
+}
+watch(
+  id,
+  () => {
+    const viewport = panel.value?.closest('.content')
+    if (viewport) viewport.scrollTop = 0
+  },
+  { flush: 'post' },
+)
 function select(t: (typeof tools)[number]) {
   tool.value = t
   mode.value = false
@@ -184,14 +274,26 @@ async function paste() {
 }
 </script>
 <template>
-  <div class="panel">
+  <div ref="panel" class="panel toolbox">
     <template v-if="!tool">
-      <h2>工具箱</h2>
-      <p class="muted">所有处理都在当前浏览器完成。</p>
+      <header>
+        <h2>工具箱</h2>
+        <label
+          ><Search :size="16" /><input
+            v-model="filter"
+            type="search"
+            aria-label="查找工具"
+            placeholder="查找工具"
+        /></label>
+        <button class="tasks" @click="openApp('tasks')">
+          <Pixel name="tasks" />今日清单
+        </button>
+      </header>
       <div class="tiles">
         <button
-          v-for="t in tools"
+          v-for="t in matches"
           :key="t.id"
+          :data-tool="t.id"
           class="tile"
           :style="{ background: t.color }"
           @click="select(t)"
@@ -200,38 +302,36 @@ async function paste() {
           ><small>{{ t.hint }}</small>
         </button>
         <button
+          v-for="t in images"
+          :key="t.id"
+          :data-tool="t.id"
           class="tile"
-          style="background: #c4eeff"
-          @click="openStudio('compress')"
+          :style="{ background: t.color }"
+          @click="openStudio(t.id)"
         >
-          <ImageDown :size="30" /><b>图片压缩</b
-          ><small>缩小尺寸 · 转格式</small>
-        </button>
-        <button
-          class="tile"
-          style="background: #ffdeea"
-          @click="openStudio('frame')"
-        >
-          <Camera :size="30" /><b>拍立得</b><small>给照片贴张贴纸</small>
-        </button>
-        <button
-          class="tile"
-          style="background: #fff0af"
-          @click="openStudio('beads')"
-        >
-          <Grid2x2 :size="30" /><b>拼豆图纸</b><small>生成编号图 · 色卡</small>
+          <component :is="t.icon" :size="30" /><b>{{ t.name }}</b
+          ><small>{{ t.hint }}</small>
         </button>
       </div>
+      <p v-if="!matches.length && !images.length" class="none">
+        没找到这个工具。<button @click="filter = ''">显示全部</button>
+      </p>
+      <small class="note">文本和图片仅在当前浏览器处理。</small>
     </template>
     <template v-else>
       <div class="row">
-        <button @click="tool = undefined">
-          <ArrowLeft :size="18" />工具箱
-        </button>
+        <button @click="back"><ArrowLeft :size="18" />工具箱</button>
         / <b>{{ tool.name }}</b>
+        <button
+          class="share-tool"
+          aria-label="复制工具链接"
+          title="仅复制工具网址，不含输入内容"
+          @click="shareTool(tool.id)"
+        >
+          <Link :size="15" /><span>复制工具链接</span>
+        </button>
       </div>
-      <component v-if="tool.component" :is="tool.component" />
-      <template v-else>
+      <template v-if="!tool.component">
         <div class="row" v-if="['json', 'base', 'url'].includes(id!)">
           <button class="btn" :class="{ primary: !mode }" @click="mode = false">
             {{ id === 'json' ? '格式化' : '编码' }}
@@ -288,14 +388,99 @@ async function paste() {
         ></textarea>
       </template>
     </template>
+    <KeepAlive>
+      <component
+        v-if="tool?.component"
+        :is="tool.component"
+        :key="tool.id"
+        v-bind="id === 'qr' ? { active } : {}"
+      />
+    </KeepAlive>
   </div>
 </template>
 <style scoped>
+.toolbox {
+  padding: clamp(12px, 2.8cqw, 22px);
+}
+header,
+header label {
+  display: flex;
+  align-items: center;
+}
+header {
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+header h2 {
+  margin: 0 auto 0 0;
+}
+header label {
+  position: relative;
+  width: min(34%, 216px);
+}
+header input {
+  font-size: 14px;
+  padding: 7px 8px 7px 32px;
+}
+header label svg {
+  position: absolute;
+  left: 10px;
+  pointer-events: none;
+}
+.tasks {
+  font-weight: 600;
+  gap: 4px;
+  font-size: 14px;
+}
+.tasks:hover,
+.share-tool:hover,
+.none button {
+  color: #11689c;
+}
+.share-tool {
+  margin-left: auto;
+  font-size: 13px;
+  color: #405979;
+  padding: 2px 3px;
+}
+@container (max-width:390px) {
+  .share-tool span {
+    display: none;
+  }
+}
+.none {
+  margin: 32px auto;
+  text-align: center;
+}
+.note {
+  display: block;
+  margin-top: 11px;
+}
 .tile {
-  min-height: 110px;
-  padding: 12px 16px;
+  min-width: 0;
+  min-height: 100px;
+  padding: 10px 14px;
+  gap: 4px;
+  text-align: left;
+}
+.tile small {
+  color: #3a465e;
+}
+@container (min-width:730px) {
+  .tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 13px;
+  }
 }
 @container (max-width:480px) {
+  header label {
+    order: 1;
+    width: 100%;
+  }
+  .tiles {
+    gap: 10px;
+  }
   .tile {
     min-width: 0;
     padding: 10px;

@@ -27,11 +27,12 @@ Vue 3、TypeScript 和 Vite 构建的像素风个人桌面。所有应用都在�
 
 ### 开源许可
 
-以下组件使用 MIT 许可，声明随站点发布在 `public/licenses/`。
+以下组件的许可声明随站点发布在 `public/licenses/`。除 jsQR 使用 Apache-2.0 以外，以下组件均使用 MIT 许可。
 
 - [PixelPets](https://github.com/JOhnsonKC201/pixelpets/blob/59571d4e8b66c726941c31640c2d752181f3c628/site/cat-sprite.js) 的猫咪网格和毛色模块，改为 ES 模块导出，本项目另写交互和动画。见 pet.txt。
 - [Pixelit](https://github.com/giventofly/pixelit/blob/e19053e01ea07247cd2a3aa797572b7277f60f43/dist/pixelit.js) 的调色板转换，添加 ES 模块导出。见 pixelit.txt。
 - [Webamp](https://github.com/captbaritone/webamp) 通过 npm 引入，独立构建入口为 player.html。见 webamp.txt。
+- [uqr](https://github.com/unjs/uqr) 生成二维码，[jsQR](https://github.com/cozmo/jsQR) 在 Web Worker 内识别图片。见 uqr.txt 和 jsqr.txt。
 
 ## 留言簿
 
@@ -47,6 +48,10 @@ Vue 3、TypeScript 和 Vite 构建的像素风个人桌面。所有应用都在�
 
 ## 专注和创作
 
+- [今日清单](https://githubypf.github.io/#/app/tasks)可以按日期安排任务，标重点、改期、完成和撤销删除。桌面图标显示当天待办数。每项最多 40 字，点计时器按钮可带进专注小屋。任务存在当前浏览器，删除后的撤销仅在关闭清单窗口前有效。
+- [思维导图](https://githubypf.github.io/#/app/tools/mind)把 Markdown 标题和缩进列表变成导图，可以打开本机 Markdown 或 TXT 文件、折叠分支和拖动缩放。PNG 和 SVG 导出当前展开的分支，MD 保留完整的可编辑大纲。预览上限为 3 万字符、400 个节点。
+- [文字卡片](https://githubypf.github.io/#/app/tools/card)可以写自己的句子，也可以在文章正文里选中文字，点顶部的引号做成卡片。没有选中文字时使用文章首段。可换背景、署名、日期、比例，长文分页后逐张下载。
+- [二维码](https://githubypf.github.io/#/app/tools/qr)可将网址或文字导出为 PNG 或 SVG，也能从截图读码。文章的二维码按钮会填入当前文章地址。识别时可粘贴截图、拖入或选择图片，结果只显示文字。上述工具在浏览器内处理内容，刷新前请下载需要保留的作品。
 - [专注小屋](https://githubypf.github.io/#/app/focus)可以设定任务、专注时长和休息时长，计时中点顶栏倒计时返回。10 秒试用不计入每日统计。
 - [像素手绘](https://githubypf.github.io/#/app/studio/draw)提供 16 × 16 和 32 × 32 画布、填色、取色、撤销和透明 PNG 下载。两种尺寸分别在浏览器中自动保存。
 - [拼豆图纸](https://githubypf.github.io/#/app/studio/beads)可直接接收手绘作品，也能从本机选图。调整格数和颜色上限，点色卡定位，导出带编号、颜色和数量的 A4 比例 PNG。色值仅供选色参考。
@@ -116,7 +121,7 @@ npm run dev
 - 在 `src/apps/About.vue` 修改自我介绍，在 `src/system.ts` 修改 GitHub 主页及首次打开的便签内容。已保存的便签优先显示。
 - 在 `public/meadow.png` 替换壁纸，色调由 `src/style.css` 控制。
 - 在 `src/posts/` 添加 `YYYY-MM-DD-slug.md`。首行写一级标题，空一行后写摘要和正文。文章按文件名日期降序排列，链接形如 `#/post/2026-12-28-welcome`。发布后保留文件名可以保持链接有效。只放可信的 Markdown，渲染器允许 HTML。
-- 工具在 `src/apps/Tools.vue` 的 tools 数组注册，并在 convert 中添加转换逻辑。游戏在 `src/apps/Games.vue` 注册独立组件，可参考 Snake.vue 在失去焦点时暂停。
+- 工具在 `src/apps/Tools.vue` 的 tools 数组注册。简单转换用 convert，复杂编辑器可按需加载独立组件。在 `src/system.ts` 的 activityLinks 里加上同一个 id，桌面搜索和直达网址就能找到。游戏在 `src/apps/Games.vue` 注册独立组件，可参考 Snake.vue 在失去焦点时暂停。
 - `src/navigation.ts` 维护搜索快捷方式与站内直达路径。在文章中可以用 `[试试甜品摊](#/app/fair/ice)` 打开玩法，关闭后继续阅读。增加像素工坊模式时，同步更新 `src/system.ts` 中的 `studioLinks` 和 `src/apps/Studio.vue` 的组件映射。
 
 ## 添加独立应用

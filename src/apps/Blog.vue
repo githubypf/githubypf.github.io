@@ -8,6 +8,8 @@ import {
   Check,
   ChevronRight,
   Dices,
+  Quote,
+  QrCode,
   Search,
 } from 'lucide-vue-next'
 import { Star, ExternalLink, Link, Download } from 'lucide-vue-next'
@@ -18,6 +20,9 @@ import { stories, type Story } from '../adventure'
 import Books from '../blog/Books.vue'
 import { useReading } from '../blog/reading'
 import { launchPath } from '../navigation'
+import { seedCard } from '../tools/card/handoff'
+import { showQR } from '../tools/qr/request'
+import { openTool } from '../system'
 const onlyFavorites = ref(false)
 function postUrl(slug: string) {
   return location.origin + location.pathname + '#/post/' + slug
@@ -31,6 +36,7 @@ function postMenu(p: (typeof posts)[number]): Entry[] {
       action: () => window.open(url, '_blank', 'noopener'),
     },
     { label: '复制文章链接', icon: Link, action: () => copyLink(url) },
+    { label: '文章二维码', icon: QrCode, action: () => showQR(url) },
     {
       label: desk.favorites.includes(p.slug) ? '取消收藏' : '收藏文章',
       icon: Star,
@@ -78,6 +84,27 @@ const secret = computed(() =>
   ),
 )
 const panel = ref<HTMLElement>()
+const body = ref<HTMLElement>()
+function quoteSelection() {
+  const selection = window.getSelection()
+  if (!selection?.rangeCount || selection.isCollapsed || !body.value) return ''
+  const range = selection.getRangeAt(0)
+  return body.value.contains(range.commonAncestorContainer)
+    ? selection.toString().trim()
+    : ''
+}
+let picked = ''
+function makeCard() {
+  if (!current.value) return
+  const quote =
+    picked ||
+    quoteSelection() ||
+    body.value?.querySelector('p')?.innerText ||
+    current.value.title
+  picked = ''
+  seedCard(quote, '《' + current.value.title + '》')
+  openTool('card')
+}
 const { marks, size, progress, temporary, finish, top } = useReading(
   panel,
   current,
@@ -140,8 +167,8 @@ function randomPost() {
   <div class="journal" ref="panel">
     <article v-if="current" :key="current.slug">
       <div class="reader">
-        <button class="back" @click="back">
-          <ArrowLeft :size="17" />返回文章
+        <button class="back" aria-label="返回文章" @click="back">
+          <ArrowLeft :size="17" /><span class="return-label">返回文章</span>
         </button>
         <span class="meter">{{ progress }}%</span>
         <button
@@ -180,12 +207,33 @@ function randomPost() {
         >
           <Link :size="16" /><span>复制链接</span>
         </button>
+        <button
+          title="用手机扫码阅读"
+          aria-label="文章二维码"
+          @click="showQR(postUrl(current.slug))"
+        >
+          <QrCode :size="17" />
+        </button>
+        <button
+          class="quote"
+          title="选中一段文字做卡片，未选时使用首段"
+          aria-label="摘句做卡片"
+          @pointerdown="picked = quoteSelection()"
+          @pointercancel="picked = ''"
+          @keydown="picked = ''"
+          @mousedown.prevent
+          @click="makeCard"
+        >
+          <Quote :size="17" /><span>摘句做卡片</span>
+        </button>
         <i :style="{ width: progress + '%' }"></i>
       </div>
       <div class="page" :style="{ fontSize: size + 'px' }">
         <small>{{ current.date }}</small>
         <h1>{{ current.title }}</h1>
         <div
+          ref="body"
+          class="prose"
           :class="{ 'pixel-text': secret === 'heart' }"
           @click="tryActivity"
           v-html="html"
@@ -460,6 +508,32 @@ h3 {
   bottom: -3px;
   left: 0;
   background: #4ea48a;
+}
+.reader .quote {
+  background: #ffe5cf;
+  color: #733628;
+}
+.reader .quote:hover {
+  background: #ffd0ad;
+}
+@container (max-width: 610px) {
+  .reader button:not(.back) span {
+    display: none;
+  }
+}
+@container (max-width: 370px) {
+  .reader {
+    gap: 1px;
+    padding-inline: 5px;
+  }
+}
+@container (max-width: 303px) {
+  .meter {
+    display: none;
+  }
+  .reader {
+    justify-content: space-between;
+  }
 }
 .meter {
   font-weight: normal;

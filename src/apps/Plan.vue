@@ -1,16 +1,36 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { ArrowUpRight, Check, Clock3 } from 'lucide-vue-next'
-import { openApp, openStudio, prefs, showDesktop, newsTab } from '../system'
+import {
+  openApp,
+  openStudio,
+  openTool,
+  prefs,
+  showDesktop,
+  newsTab,
+} from '../system'
 const pending = [
   ['经典画图', '1j01/jspaint', '用画笔、填充和形状画图，导出 PNG。'],
   ['图片识字', 'naptha/tesseract.js', '粘贴截图，提取中英文文字。'],
   ['代码实验室', 'live-codes/livecodes', '在独立环境里编辑和运行前端代码。'],
-  ['思维导图', 'markmap/markmap', '把 Markdown 笔记展开为交互式导图。'],
   ['流程图', 'mermaid-js/mermaid', '用文本画出流程图和时序图。'],
   ['PDF 制作', 'pdfme/pdfme', '通过模板填写内容并导出 PDF。'],
 ]
 const done = [
+  [
+    '思维导图',
+    '',
+    '用 Markdown 大纲生成导图，折叠分支并导出 PNG 或 SVG。',
+    'mind',
+  ],
+  [
+    '二维码',
+    'unjs/uqr',
+    '用网址或文字生成二维码，也能用 jsQR 在本机识别截图。',
+    'qr',
+  ],
+  ['文字卡片', '', '把喜欢的文章摘句排成一张图。', 'card'],
+  ['今日清单', '', '安排待办、标记重点，带着任务去专注小屋。', 'tasks'],
   [
     '图片压缩',
     '',
@@ -39,6 +59,7 @@ const done = [
 ]
 const completed = ref(false)
 function launch(id: string) {
+  if (id === 'mind' || id === 'card' || id === 'qr') return openTool(id)
   if (id === 'compress') return openStudio('compress')
   if (id === 'studio') return openStudio('pixel')
   if (id === 'pet') {

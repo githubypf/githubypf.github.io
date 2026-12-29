@@ -35,6 +35,30 @@ export const activityLinks = [
   ...studioLinks,
   {
     app: 'tools',
+    id: 'mind',
+    title: '思维导图',
+    words: '大纲 Markdown 脑图 分支 笔记',
+  },
+  {
+    app: 'tools',
+    id: 'card',
+    title: '文字卡片',
+    words: '摘抄 分享 句子 海报 金句',
+  },
+  {
+    app: 'tools',
+    id: 'qr',
+    title: '二维码',
+    words: 'QR Code 码图 生成 识别 扫码',
+  },
+  { app: 'tools', id: 'json', title: 'JSON 格式化', words: '美化 压缩 校验' },
+  { app: 'tools', id: 'time', title: '时间戳', words: '日期 毫秒 时间转换' },
+  { app: 'tools', id: 'base', title: 'Base64', words: '编码 解码' },
+  { app: 'tools', id: 'url', title: 'URL 编解码', words: '网址 链接 转义' },
+  { app: 'tools', id: 'count', title: '字数统计', words: '英文单词 汉字 字符' },
+  { app: 'tools', id: 'color', title: '颜色转换', words: 'HEX RGB 拾色' },
+  {
+    app: 'tools',
     id: 'wheel',
     title: '决定转盘',
     words: '抽签 随机 选择 吃什么',
@@ -50,7 +74,14 @@ export function openStudio(mode: StudioMode) {
 }
 export function openActivity(link: (typeof activityLinks)[number]) {
   if (link.app === 'studio') return openStudio(link.id)
-  toolRequest.value = link.id
+  openTool(link.id)
+}
+export type ToolId = Extract<
+  (typeof activityLinks)[number],
+  { app: 'tools' }
+>['id']
+export function openTool(id: ToolId) {
+  toolRequest.value = id
   openApp('tools')
 }
 export const newsTab = ref<'daily' | 'trending'>(
@@ -106,6 +137,8 @@ export const apps: Application[] = [
     id: 'tools',
     title: '工具箱',
     icon: 'tools',
+    width: 864,
+    height: 670,
     desktop: true,
     dock: true,
     component: defineAsyncComponent(() => import('./apps/Tools.vue')),
@@ -204,6 +237,15 @@ export const apps: Application[] = [
     width: 616,
     height: 680,
     component: defineAsyncComponent(() => import('./passport/Passport.vue')),
+  },
+  {
+    id: 'tasks',
+    title: '今日清单',
+    icon: 'tasks',
+    desktop: true,
+    width: 720,
+    height: 620,
+    component: defineAsyncComponent(() => import('./tasks/Tasks.vue')),
   },
   {
     id: 'focus',

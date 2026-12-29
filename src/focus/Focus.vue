@@ -10,6 +10,8 @@ import {
   Timer,
 } from 'lucide-vue-next'
 import Study from './Study.vue'
+import { openApp } from '../system'
+import { todayCount } from '../tasks/store'
 import {
   timer,
   today,
@@ -55,6 +57,9 @@ function edit(which: 'work' | 'rest', event: Event) {
     <div class="inside">
       <header>
         <span><Flower2 :size="19" /> 今日专注</span>
+        <button class="to-tasks" title="打开今日清单" @click="openApp('tasks')">
+          <Pixel name="tasks" />清单{{ todayCount || '' }}
+        </button>
         <div>
           <b>{{ today ? timer.rounds : 0 }}</b> 轮 ·
           <b>{{ today ? timer.minutes : 0 }}</b> 分钟
@@ -159,6 +164,33 @@ header b {
   font-size: 18px;
   color: #367158;
   font-variant-numeric: tabular-nums;
+}
+.to-tasks {
+  background: #fff6e3;
+  border: 1px solid #cfa485;
+  box-shadow: none;
+  min-height: 30px;
+  border-radius: 16px;
+  font-size: 13px;
+  gap: 4px;
+  padding: 2px 9px;
+  margin-right: auto;
+}
+.to-tasks .pixel {
+  width: 18px;
+}
+@container (max-width:370px) {
+  header {
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  header span svg,
+  .to-tasks .pixel {
+    display: none;
+  }
+  header div {
+    font-size: 12px;
+  }
 }
 p,
 small {

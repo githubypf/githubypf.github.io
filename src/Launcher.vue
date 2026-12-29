@@ -33,7 +33,10 @@ const categories = [
       'treasure',
     ],
   },
-  { title: '日常工具', ids: ['tools', 'studio', 'note', 'music', 'focus'] },
+  {
+    title: '日常工具',
+    ids: ['tools', 'tasks', 'focus', 'studio', 'note', 'music'],
+  },
 ]
 const other = apps.filter((a) => !categories.some((c) => c.ids.includes(a.id)))
 const groups = [
@@ -44,6 +47,7 @@ const groups = [
   { title: '更多', items: other },
 ]
 const aliases: Record<string, string> = {
+  tasks: '计划 待办 todo 事项 任务 提醒',
   focus: '学习 工作 番茄钟 时间 计时器 倒计时',
   journal: '日记 心情 记录',
   blog: '书架 博客 文章 阅读',
@@ -51,7 +55,7 @@ const aliases: Record<string, string> = {
   kitchen: '料理 做菜 菜谱 烹饪',
   aquarium: '鱼缸 喂鱼 养鱼',
   photos: '相册 照片',
-  tools: 'json base64 时间戳 字数 颜色 编码',
+  tools: '实用工具',
   news: '热点 热榜 资讯',
   music: '听歌 播放器',
   note: '笔记 备忘录',

@@ -19,6 +19,7 @@ import {
 } from './desktop'
 import { vContext, toast, type Entry } from './context'
 import { openScenery, walls, shuffleWallpaper } from './scenery'
+import { todayCount } from './tasks/store'
 import {
   RefreshCw,
   Eye,
@@ -424,6 +425,12 @@ function activate(e: MouseEvent, item: Icon) {
       @click="activate($event, a)"
     >
       <Pixel :name="a.icon" /><span>{{ a.title }}</span>
+      <small
+        v-if="a.id === 'tasks' && todayCount"
+        class="todo-count"
+        :aria-label="'今天还有' + todayCount + '件事'"
+        >{{ todayCount > 99 ? '99+' : todayCount }}</small
+      >
     </button>
   </nav>
   <div class="selection" v-if="box" :style="box"></div>
@@ -504,6 +511,23 @@ function activate(e: MouseEvent, item: Icon) {
 }
 .shortcuts button {
   pointer-events: auto;
+  position: relative;
+}
+.todo-count {
+  position: absolute;
+  top: 3px;
+  left: calc(50% + 10px);
+  min-width: 21px;
+  padding: 1px 5px;
+  border: 1.5px solid white;
+  border-radius: 14px;
+  background: #ba3559;
+  box-shadow: 0 2px 3px #1a253e55;
+  color: #fff;
+  font:
+    700 12px/16px 'Segoe UI',
+    sans-serif;
+  text-shadow: none;
 }
 .shortcuts button span {
   max-width: 92px;
