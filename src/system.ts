@@ -170,7 +170,7 @@ export const apps: Application[] = [
     title: '萌宠衣柜',
     icon: 'wardrobe',
     width: 600,
-    height: 530,
+    height: 590,
     component: defineAsyncComponent(() => import('./wardrobe/Wardrobe.vue')),
   },
   {

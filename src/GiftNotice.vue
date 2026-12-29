@@ -3,6 +3,7 @@ import { onUnmounted, ref, watch } from 'vue'
 import { X, ChevronRight } from 'lucide-vue-next'
 import { prefs, openApp } from './system'
 import { rewards } from './rewards'
+import { previewGift } from './wardrobe/outfit'
 
 const gift = ref('')
 let timer: number
@@ -11,6 +12,7 @@ function close() {
   gift.value = ''
 }
 function open() {
+  previewGift.value = rewards.value.find((r) => r.name === gift.value)?.id ?? ''
   close()
   openApp('wardrobe')
 }

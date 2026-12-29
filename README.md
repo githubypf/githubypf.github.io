@@ -5,7 +5,7 @@ Vue 3、TypeScript 和 Vite 构建的像素风个人桌面。所有应用都在�
 ## 从哪里开始
 
 - 想随便逛逛，先去[抽一张车票](https://githubypf.github.io/#/app/treasure/tickets)。选放松、探索或创作，点右边的票根看看邻座是谁。每五张有一张彩虹特别票。
-- 在[旅行足迹](https://githubypf.github.io/#/app/treasure/records)看猫狗亲密度和十类收集进度，点击一项就能接着玩。
+- 在[旅行足迹](https://githubypf.github.io/#/app/treasure/records)看猫狗亲密度和各项收集进度，点击一项就能接着玩。
 - 右键桌面或打开设置，进入[风景时钟](https://githubypf.github.io/#/app/scenery)。点伙伴和它聊天，按 Esc 或点右上角退出。选择「跟随昼夜」并点「设为壁纸」，本地时间每天 6 点换成风车花田，18 点换成星夜海湾。
 
 ## 桌面操作
@@ -56,6 +56,10 @@ Vue 3、TypeScript 和 Vite 构建的像素风个人桌面。所有应用都在�
 
 ## 游戏中心
 
+- [山湖游园会](https://githubypf.github.io/#/app/games)有三个挑战。每项赢一次，可在萌宠衣柜解锁小蛙发夹。点游戏右上方的链接图标可以把游戏入口分享给朋友。
+  - [纸船漂流](https://githubypf.github.io/#/app/games/sail)可以点按河面、拖动或按左右键换道。沿星星的路线穿过 18 段河道，按空格暂停。
+  - [小狗送信](https://githubypf.github.io/#/app/games/parcel)有 8 关，用方向键或屏幕按钮把邮包推到投递点。走错可以撤销，进度保存在当前浏览器。
+  - [荷塘跳跳](https://githubypf.github.io/#/app/games/pond)按住按钮或空格蓄力，指针进绿区松开。跳过 5 片荷叶就能拿到奖章。
 - 到[山湖夜市](https://githubypf.github.io/#/app/fair)捞一次金鱼、按小客人的要求送上一碗刨冰、在湖边放一朵烟花。每个摊位送一枚印章，集齐可在衣柜领取月兔灯。
 - [蝴蝶花圃](https://githubypf.github.io/#/app/games/flowers)与菜地共用晴天菜园入口。种下小雏菊、郁金香和薰衣草，浇水缩短等待时间，再点花盆拍下六种蝴蝶。
 - [菜园厨房](https://githubypf.github.io/#/app/kitchen)有五种食材、十道菜谱。任选两种食材开火，指针进绿区时调火。送餐会给伙伴一块专属饼干，晴天菜园的累计收获可增加亲密度奖励，不扣菜园库存。

@@ -10,6 +10,7 @@ const frames: Record<string, string> = {
   star: '0 0 22 22',
   post: '0 0 30 25',
   lantern: '0 0 24 31',
+  frog: '0 0 32 23',
 }
 </script>
 <template>
@@ -140,6 +141,19 @@ const frames: Record<string, string> = {
       <path d="M8 13h2v2H8Zm6 0h2v2h-2Z" />
       <path fill="#ec5754" d="M11 16h2v2h-2Zm-4-1h2v2H7Zm8 0h2v2h-2Z" />
     </g>
+    <g v-else-if="item === 'frog'">
+      <path d="M1 10h3V5h2V2h7v2h6V2h7v3h2v5h3v7h-3v3h-5v2H9v-2H4v-3H1Z" />
+      <path
+        fill="#40a356"
+        d="M3 11h3V6h2V4h4v2h8V4h4v2h2v5h3v5h-3v2h-4v2H10v-2H6v-2H3Z"
+      />
+      <path fill="#a0e345" d="M4 11h2V6h2V4h4v2h8V4h4v2h2v5h2v4h-3v2H7v-2H4Z" />
+      <path fill="#fff5c3" d="M8 16h4v-2h8v2h4v2h-3v2H11v-2H8Z" />
+      <path fill="#fff" d="M7 6h5v5H7Zm13 0h5v5h-5Z" />
+      <path d="M9 7h3v4H9Zm11 0h3v4h-3ZM12 12h2v1h4v-1h2v2h-2v1h-4v-1h-2Z" />
+      <path fill="#ff8d8a" d="M6 12h4v2H6Zm16 0h4v2h-4Z" />
+      <path fill="#e1ff80" d="M13 7h4v2h-4Z" />
+    </g>
     <g v-else-if="item === 'post'">
       <path d="M1 1h6v3h4v2h4v3h13v2h2v12h-2v2H9v-2H7V11h2V9H5V6H1Z" />
       <path fill="#99512b" d="M2 2h4v3h4v2h4v2h-4V8H6V5H2Zm7 10h19v10H9Z" />
@@ -202,6 +216,19 @@ const frames: Record<string, string> = {
 .worn.star.dog {
   left: 11%;
   top: 17%;
+}
+.worn.frog {
+  width: 35%;
+  left: 4%;
+  top: -1%;
+  transform: rotate(-12deg);
+}
+.worn.frog.dog {
+  left: 10%;
+  top: 8%;
+}
+.worn.frog.hatted {
+  top: -6%;
 }
 .worn.bird {
   width: 32%;

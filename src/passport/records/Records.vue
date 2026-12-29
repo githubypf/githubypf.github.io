@@ -8,6 +8,8 @@ import { butterflies, butterflyCount } from '../../games/flowers/garden'
 import { stalls, stamps, visitFair } from '../../fair/ticket'
 import { visitFlowers } from '../../adventure'
 import { rewards } from '../../rewards'
+import { events, medals, visitEvent } from '../../games/rally'
+import Accessory from '../../wardrobe/Accessory.vue'
 import { book } from '../../kitchen/store'
 import Pixel from '../../Pixel.vue'
 import Buddy from '../../outing/Buddy.vue'
@@ -129,6 +131,16 @@ const sections = computed(() => [
         n: stamps.value.length,
         max: stalls.length,
         go: () => visitFair(),
+      },
+      {
+        title: '山湖游园会',
+        unit: '奖章',
+        color: '#d8f6cd',
+        art: Accessory,
+        props: { item: 'frog' },
+        n: medals.value,
+        max: events.length,
+        go: () => visitEvent(),
       },
       {
         title: '萌宠衣柜',

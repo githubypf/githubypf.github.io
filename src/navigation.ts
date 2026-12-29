@@ -4,6 +4,7 @@ import { visitFlowers, visitGarden } from './adventure'
 import { openScenery } from './scenery'
 import { visitFair } from './fair/ticket'
 import { openBook } from './passport/pages'
+import { events, visitEvent } from './games/rally'
 
 type Shortcut = {
   id: string
@@ -29,6 +30,14 @@ const routeNames: Record<Place, string> = {
 
 // Search results, bookmarks and links in posts all use the same destinations.
 export const shortcuts: Shortcut[] = [
+  ...events.map(({ id, title, hint }) => ({
+    id,
+    title,
+    words: '游园会 ' + hint,
+    icon: 'games',
+    parent: 'games',
+    run: () => visitEvent(id),
+  })),
   {
     id: 'scoop',
     title: '捞金鱼',

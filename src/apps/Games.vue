@@ -1,9 +1,12 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent } from 'vue'
+import { computed, defineAsyncComponent, ref, watch } from 'vue'
+import { events, finish, medals, record, unsaved } from '../games/rally'
+import Rally from '../games/Rally.vue'
 import { currentGame, openApp } from '../system'
 import { visitFair, stamps } from '../fair/ticket'
 import { openBook } from '../passport/pages'
-import { ArrowLeft, ExternalLink, Gamepad2 } from 'lucide-vue-next'
+import { ArrowLeft, ExternalLink, Gamepad2, Link2 } from 'lucide-vue-next'
+import { copyLink } from '../context'
 import Snake from './Snake.vue'
 import Pairs from './Pairs.vue'
 import Colors from '../games/Colors.vue'
@@ -93,16 +96,75 @@ const games = [
   },
 ]
 const game = computed(() => games.find((g) => g.art === currentGame.value))
+const challenges = {
+  sail: defineAsyncComponent(() => import('../games/sail/Sail.vue')),
+  parcel: defineAsyncComponent(() => import('../games/parcel/Parcel.vue')),
+  pond: defineAsyncComponent(() => import('../games/pond/Pond.vue')),
+}
+const challenge = computed(() => events.find((e) => e.id === currentGame.value))
+const panel = ref<HTMLElement>()
+watch(
+  currentGame,
+  () => {
+    const container = panel.value?.closest('.content')
+    if (container) container.scrollTop = 0
+  },
+  { flush: 'post' },
+)
+function back() {
+  currentGame.value = ''
+  if (location.hash.startsWith('#/app/games/'))
+    history.replaceState(null, '', '#/app/games')
+}
+function share(id: string) {
+  const url = new URL(location.pathname, location.origin)
+  url.hash = '/app/games/' + id
+  copyLink(url.href)
+}
 </script>
 <template>
-  <div class="arcade-panel" :class="{ embedded: game?.art === 'valley' }">
-    <template v-if="!game">
+  <div
+    ref="panel"
+    class="arcade-panel"
+    :class="{ embedded: game?.art === 'valley' }"
+  >
+    <template v-if="challenge">
+      <div class="crumb">
+        <button @click="back"><ArrowLeft :size="18" />游戏中心</button>
+        / <b>{{ challenge.title }}</b>
+        <small class="best" aria-live="polite">{{
+          record[challenge.id] === undefined
+            ? '奖章 ' + medals + '/3'
+            : '最佳 ' + record[challenge.id]
+        }}</small>
+        <button
+          class="share"
+          @click="share(challenge.id)"
+          title="复制游戏链接"
+          aria-label="复制游戏链接"
+        >
+          <Link2 :size="18" />
+        </button>
+      </div>
+      <component
+        :is="challenges[challenge.id]"
+        :active="active"
+        @win="challenge && finish(challenge.id, $event)"
+      />
+      <small v-if="unsaved.has(challenge.id)" role="status"
+        >成绩仅在本页保留</small
+      >
+    </template>
+    <template v-else-if="!game">
       <div class="heading">
         <Gamepad2 :size="26" />
         <h2>游戏中心</h2>
         <span class="space"></span>
-        <small>{{ games.length + worlds.length + 1 }} 款游戏</small>
+        <small
+          >{{ games.length + worlds.length + events.length + 1 }} 款游戏</small
+        >
       </div>
+      <Rally />
       <div class="tiles">
         <button class="festival" data-app="fair" @click="visitFair()">
           <Pixel name="fair" /><b>山湖夜市</b>
@@ -134,9 +196,7 @@ const game = computed(() => games.find((g) => g.art === currentGame.value))
     </template>
     <template v-else>
       <div class="crumb">
-        <button @click="currentGame = ''">
-          <ArrowLeft :size="18" />游戏中心
-        </button>
+        <button @click="back"><ArrowLeft :size="18" />游戏中心</button>
         /
         <b>{{ game.title }}</b>
         <button
@@ -199,6 +259,22 @@ const game = computed(() => games.find((g) => g.art === currentGame.value))
 }
 .heading h2 {
   margin: 0;
+}
+.best {
+  margin-left: auto;
+  white-space: nowrap;
+  font-weight: bold;
+  color: #216358;
+  font-size: 12px;
+}
+.share {
+  width: 30px;
+  height: 28px;
+  background: #dceaf9;
+  border-radius: 6px;
+}
+.share:hover {
+  background: #badbfd;
 }
 .festival {
   grid-column: 1 / -1;

@@ -5,10 +5,19 @@ import { rewards } from '../rewards'
 import { trip, chooseBuddy, buddyName } from '../outing/trip'
 import Buddy from '../outing/Buddy.vue'
 import Accessory from './Accessory.vue'
-import { looks, tryOn, wear, transient } from './outfit'
+import { looks, tryOn, wear, transient, previewGift } from './outfit'
 defineProps<{ active: boolean }>()
 
 const choice = ref('')
+watch(
+  previewGift,
+  (id) => {
+    if (!id) return
+    choice.value = id
+    previewGift.value = ''
+  },
+  { immediate: true },
+)
 const item = computed(() => rewards.value.find((r) => r.id === choice.value))
 const worn = computed(() => looks[trip.buddy])
 const equipped = computed(() => worn.value.includes(choice.value))
@@ -77,6 +86,7 @@ function apply() {
         <button
           v-for="r in rewards"
           :key="r.id"
+          :class="{ prize: r.id === 'frog' }"
           :aria-pressed="choice === r.id"
           :aria-label="
             r.name +
@@ -251,6 +261,20 @@ header b {
   background: #ffd1dd;
   border-color: #913650;
   box-shadow: inset 0 0 0 2px #ffa7b5;
+}
+.shelf button.prize {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  height: 44px;
+  gap: 9px;
+}
+.shelf button.prize[aria-pressed='false'] {
+  background: #e2f6bc;
+  box-shadow: inset 0 3px #bbd987;
+}
+.shelf button.prize svg:not(.badge) {
+  width: 40px;
+  height: 30px;
 }
 .shelf button:hover {
   border-color: #342338;

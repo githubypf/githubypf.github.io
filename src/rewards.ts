@@ -7,6 +7,7 @@ import { book } from './kitchen/store'
 import { birdCount } from './outing/birds/album'
 import { butterflyCount } from './games/flowers/garden'
 import { finished, visitFair } from './fair/ticket'
+import { wonAll, visitEvent } from './games/rally'
 
 // Derive unlocks from existing saves so returning players get their gifts too.
 export const rewards = computed(() => [
@@ -72,5 +73,12 @@ export const rewards = computed(() => [
     hint: '集齐山湖夜市的三个印章',
     unlocked: finished.value,
     go: () => visitFair(),
+  },
+  {
+    id: 'frog',
+    name: '小蛙发夹',
+    hint: '集齐游园会的三枚奖章',
+    unlocked: wonAll.value,
+    go: () => visitEvent(),
   },
 ])

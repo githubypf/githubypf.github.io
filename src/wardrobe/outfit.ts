@@ -5,7 +5,7 @@ const key = 'ypf-wardrobe-v1'
 const slots = [
   ['post', 'bird', 'lantern'],
   ['bow', 'scarf', 'fish', 'chef'],
-  ['flower', 'star'],
+  ['flower', 'star', 'frog'],
 ]
 
 // Each species has room for a companion or bag, a collar and a hairpiece.
@@ -16,6 +16,7 @@ function fit(ids: string[]) {
 }
 export const looks = reactive<Record<Species, string[]>>({ cat: [], dog: [] })
 export const transient = ref(false)
+export const previewGift = ref('')
 function read() {
   try {
     const data = JSON.parse(localStorage.getItem(key) ?? '{}')
