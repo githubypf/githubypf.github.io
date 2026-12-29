@@ -5,6 +5,8 @@ import { ArrowLeft, ChevronRight } from 'lucide-vue-next'
 import { Star, ExternalLink, Link, Download } from 'lucide-vue-next'
 import { desk, toggle } from '../desktop'
 import { copyLink, vContext, type Entry } from '../context'
+import StorySecret from './StorySecret.vue'
+import { stories, type Story } from '../adventure'
 const onlyFavorites = ref(false)
 function postMenu(p: (typeof posts)[number]): Entry[] {
   const url = location.origin + location.pathname + '#/post/' + p.slug
@@ -54,6 +56,11 @@ const posts = Object.entries(files)
   })
   .sort((a, b) => b.date.localeCompare(a.date))
 const current = ref<(typeof posts)[number]>()
+const secret = computed(() =>
+  (Object.keys(stories) as Story[]).find(
+    (id) => stories[id] === current.value?.slug,
+  ),
+)
 const panel = ref<HTMLElement>()
 const copied = ref(false)
 function route() {
@@ -98,6 +105,7 @@ const list = computed(() =>
       <small>{{ current.date }}</small>
       <h1>{{ current.title }}</h1>
       <div v-html="marked.parse(current.body)"></div>
+      <StorySecret v-if="secret" :key="secret" :kind="secret" />
     </article>
     <template v-else>
       <div class="row">

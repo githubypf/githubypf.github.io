@@ -1,5 +1,13 @@
 import { reactive, ref, computed, watch } from 'vue'
-import { apps, mobile, prefs, localError, openApp, windows } from './system'
+import {
+  apps,
+  currentGame,
+  mobile,
+  prefs,
+  localError,
+  openApp,
+  windows,
+} from './system'
 import { toast, copyLink, type Entry } from './context'
 import {
   Pin,
@@ -99,6 +107,7 @@ export function toggle(list: string[], id: string) {
   else list.splice(i, 1)
 }
 export function closeApp(id: string) {
+  if (id === 'games') currentGame.value = ''
   if (
     location.hash === '#/app/' + id ||
     (id === 'news' && location.hash === '#/app/trending') ||

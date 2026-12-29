@@ -15,6 +15,7 @@ import {
 import {
   apps,
   newsTab,
+  now,
   windows,
   focusApp,
   openApp,
@@ -30,6 +31,7 @@ import Stickies from './Stickies.vue'
 import { appMenu, closeApp, dock, desk } from './desktop'
 import { picture } from './wallpaper'
 import { popup, vContext, toast } from './context'
+import { followProgress, ripe } from './adventure'
 
 watch(popup, (p) => {
   if (p) menu.value = ''
@@ -60,8 +62,7 @@ const documentSupported = document.fullscreenEnabled
 const menu = ref(''),
   query = ref(''),
   search = ref<HTMLInputElement>()
-const now = ref(new Date()),
-  online = ref(navigator.onLine),
+const online = ref(navigator.onLine),
   full = ref(false)
 const time = computed(() => now.value.toTimeString().slice(0, 5))
 const displayTime = computed(() => {
@@ -147,6 +148,7 @@ async function fullscreen() {
   }
 }
 let timer: number
+const stopProgress = followProgress()
 resize()
 onMounted(() => {
   followLink()
@@ -160,6 +162,7 @@ onMounted(() => {
   document.addEventListener('fullscreenchange', sync)
 })
 onUnmounted(() => {
+  stopProgress()
   window.removeEventListener('hashchange', followLink)
   clearInterval(timer)
   window.removeEventListener('keydown', keydown)
@@ -226,6 +229,17 @@ function drag(e: PointerEvent, id: string, size = false) {
       <button @click="toggle('apps')">应用 <ChevronDown :size="14" /></button>
       <button class="wide" @click="launch('settings')">设置</button>
       <button class="wide" @click="launch('about')">关于</button>
+      <button
+        v-if="mobile && prefs.petHints"
+        class="quest"
+        @click="launch('treasure')"
+        title="打开寻宝册"
+        :aria-label="
+          ripe ? '打开寻宝册，' + ripe + ' 株菜可收获' : '打开寻宝册'
+        "
+      >
+        <Pixel name="treasure" /><span>寻宝</span><i v-if="ripe">{{ ripe }}</i>
+      </button>
       <span class="space"></span>
       <button v-if="opened.length" title="切换窗口 (Alt + `)" @click="cycle(1)">
         <Square :size="15" />{{ opened.length }}
@@ -273,7 +287,7 @@ function drag(e: PointerEvent, id: string, size = false) {
       <div>{{ date }}</div>
     </div>
     <Stickies />
-    <Pet v-if="prefs.pet" />
+    <Pet v-if="prefs.pet" :desktop="!active && !menu && !popup && !switcher" />
     <div v-if="switcher" class="switcher" @pointerdown.self="choose()">
       <div>
         <button
@@ -349,6 +363,46 @@ function drag(e: PointerEvent, id: string, size = false) {
 </template>
 
 <style>
+.bar .quest {
+  position: relative;
+  white-space: nowrap;
+}
+.bar .quest .pixel {
+  width: 21px;
+}
+.quest i {
+  position: absolute;
+  top: 0;
+  right: -3px;
+  background: #ca4128;
+  color: white;
+  font: bold 11px/15px sans-serif;
+  border-radius: 12px;
+  min-width: 15px;
+}
+@media (max-width: 425px) {
+  .bar:has(.quest) .status {
+    display: none;
+  }
+  .bar {
+    white-space: nowrap;
+  }
+}
+@media (max-width: 370px) {
+  .bar {
+    padding: 0 5px;
+  }
+  .bar button {
+    padding: 0 4px;
+  }
+  .bar .quest span {
+    display: none;
+  }
+  .bar .brand {
+    gap: 5px;
+    font-size: 14px;
+  }
+}
 .clock button {
   color: white;
   pointer-events: auto;

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { defineAsyncComponent, ref } from 'vue'
+import { computed, defineAsyncComponent } from 'vue'
+import { currentGame, openApp } from '../system'
 import { ArrowLeft, ExternalLink, Gamepad2 } from 'lucide-vue-next'
 import Snake from './Snake.vue'
 import Pairs from './Pairs.vue'
@@ -68,14 +69,11 @@ const games = [
     art: 'cards',
   },
 ]
-const index = ref(-1)
+const game = computed(() => games.find((g) => g.art === currentGame.value))
 </script>
 <template>
-  <div
-    class="arcade-panel"
-    :class="{ embedded: games[index]?.art === 'valley' }"
-  >
-    <template v-if="index < 0">
+  <div class="arcade-panel" :class="{ embedded: game?.art === 'valley' }">
+    <template v-if="!game">
       <div class="heading">
         <Gamepad2 :size="26" />
         <h2>游戏中心</h2>
@@ -83,11 +81,11 @@ const index = ref(-1)
       </div>
       <div class="tiles">
         <button
-          v-for="(g, i) in games"
+          v-for="g in games"
           :key="g.art"
           class="tile"
           :style="{ background: g.color }"
-          @click="index = i"
+          @click="currentGame = g.art"
         >
           <Cover :kind="g.art" />
           <b>{{ g.title }}</b><small>{{ g.hint }}</small>
@@ -96,10 +94,20 @@ const index = ref(-1)
     </template>
     <template v-else>
       <div class="crumb">
-        <button @click="index = -1"><ArrowLeft :size="18" />游戏中心</button> /
-        <b>{{ games[index].title }}</b>
+        <button @click="currentGame = ''">
+          <ArrowLeft :size="18" />游戏中心
+        </button>
+        /
+        <b>{{ game.title }}</b>
+        <button
+          v-if="game.art === 'garden'"
+          class="journal"
+          @click="openApp('treasure')"
+        >
+          <Pixel name="treasure" />寻宝册
+        </button>
         <a
-          v-if="games[index].art === 'valley'"
+          v-if="game.art === 'valley'"
           :href="valley"
           target="_blank"
           rel="noopener noreferrer"
@@ -107,7 +115,7 @@ const index = ref(-1)
           原站打开 <ExternalLink :size="14" />
         </a>
       </div>
-      <template v-if="games[index].art === 'valley'">
+      <template v-if="game.art === 'valley'">
         <iframe
           :src="valley"
           title="四季小农场：溪谷年鉴"
@@ -125,7 +133,7 @@ const index = ref(-1)
           · 换浏览器或去原站前，请先导出存档码。</small
         >
       </template>
-      <component v-else :is="games[index].component" :active="active" />
+      <component v-else :is="game.component" :active="active" />
     </template>
   </div>
 </template>
@@ -144,6 +152,20 @@ const index = ref(-1)
 }
 .heading h2 {
   margin: 0;
+}
+.journal {
+  margin-left: auto;
+  font-size: 13px;
+  gap: 4px;
+}
+.journal .pixel {
+  width: 20px;
+}
+@container (max-width: 360px) {
+  .crumb {
+    gap: 5px;
+    font-size: 13px;
+  }
 }
 .embedded {
   display: flex;

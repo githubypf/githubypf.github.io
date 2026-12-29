@@ -11,6 +11,8 @@ export interface Application {
   height?: number
 }
 export const github = 'https://github.com/githubypf'
+export const now = ref(new Date())
+export const currentGame = ref('')
 export const newsTab = ref<'daily' | 'trending'>(
   location.hash === '#/app/trending' ? 'trending' : 'daily',
 )
@@ -107,6 +109,14 @@ export const apps: Application[] = [
     component: defineAsyncComponent(() => import('./apps/Studio.vue')),
   },
   {
+    id: 'treasure',
+    title: '寻宝册',
+    icon: 'treasure',
+    width: 568,
+    height: 618,
+    component: defineAsyncComponent(() => import('./apps/Treasure.vue')),
+  },
+  {
     id: 'note',
     title: '便签',
     icon: 'note',
@@ -137,6 +147,8 @@ export const apps: Application[] = [
 export const initial = {
   wall: 0,
   pet: true,
+  petHints: true,
+  strawHat: true,
   petName: '橘子',
   petX: -1,
   petY: -1,

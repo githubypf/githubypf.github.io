@@ -10,6 +10,7 @@ import {
 } from 'lucide-vue-next'
 import Meadow from './Meadow.vue'
 import Sprout from './Sprout.vue'
+import { discover, reportGarden } from '../adventure'
 import {
   expansion,
   harvest,
@@ -73,6 +74,7 @@ onUnmounted(() => {
   clearTimeout(dismiss)
 })
 function save() {
+  reportGarden(garden.value)
   if (warning.value) return
   try {
     localStorage.setItem(saveKey, JSON.stringify(garden.value))
@@ -104,6 +106,7 @@ function collect(index?: number) {
     if (index === undefined || index === i) gain += harvest(g, i, now.value)
   }
   if (!gain) return
+  discover('garden')
   say(
     (g.ordersDone > before ? '订单完成！含奖励共' : '收获卖出，') +
       ' +' +

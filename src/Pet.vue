@@ -1,16 +1,13 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, watch, computed } from 'vue'
-import {
-  PATTERNS,
-  PATTERN_BUILD,
-  BUILDS,
-  TABBY,
-  buildSprite,
-  composeSit,
-} from './vendor/pet'
-import { prefs, mobile } from './system'
+import { ref, onMounted, onUnmounted, computed } from 'vue'
+import PetPicture from './PetPicture.vue'
+import { found, complete, ripe, visitGarden, wearingHat } from './adventure'
+import { prefs, mobile, openApp } from './system'
 import { vContext, type Entry } from './context'
 import {
+  BookOpen,
+  Carrot,
+  ChevronRight,
   Fish,
   Heart,
   Palette,
@@ -19,8 +16,8 @@ import {
   EyeOff,
   RotateCcw,
 } from 'lucide-vue-next'
-const cat = ref<HTMLButtonElement>(),
-  canvas = ref<HTMLCanvasElement>()
+const props = defineProps<{ desktop: boolean }>()
+const cat = ref<HTMLButtonElement>()
 const width = ref(innerWidth),
   height = ref(innerHeight)
 const size = computed(() => (mobile.value ? 66 : 92))
@@ -40,7 +37,7 @@ const pos = computed(() => ({
     ) + 'px',
   top:
     Math.max(
-      65,
+      mobile.value ? 65 : 99,
       Math.min(
         height.value - size.value - pad.value,
         prefs.petY < 0
@@ -54,6 +51,14 @@ const message = ref(''),
   sleep = ref(false),
   playing = ref(false)
 let playTime: number
+const showInvite = computed(
+  () =>
+    props.desktop &&
+    !mobile.value &&
+    !message.value &&
+    prefs.petHints &&
+    (ripe.value > 0 || (!sleep.value && !complete.value)),
+)
 function play() {
   if (moved) return
   speak('捉到啦！')
@@ -61,75 +66,13 @@ function play() {
   clearTimeout(playTime)
   playTime = window.setTimeout(() => (playing.value = false), 820)
 }
-let lookX = 0,
-  lookY = 0,
-  last = Date.now(),
+const lookX = ref(0),
+  lookY = ref(0),
+  blink = ref(false)
+let last = Date.now(),
   timer: number,
   idle: number,
-  frame = 0,
-  moved = false,
-  blink = false
-const sprite = computed(() => {
-  const i = prefs.coat
-  return buildSprite(28, 31, () =>
-    composeSit({ ...BUILDS[PATTERN_BUILD[i]], tabby: TABBY[i] }),
-  )
-})
-function draw() {
-  const ctx = canvas.value?.getContext('2d')
-  if (!ctx) return
-  const p = PATTERNS[prefs.coat]
-  const paint: Record<string, string> = {
-    C: p.coat,
-    K: p.mark,
-    W: p.white,
-    X: p.patch,
-    I: p.inner,
-    O: p.outline,
-    H: '#fff6de',
-    E: p.coat,
-    N: p.nose,
-  }
-  ctx.clearRect(0, 0, 124, 132)
-  // Tail behind the sitting sprite.
-  for (const [x, y, w, h] of [
-    [66, 104, 42, 13],
-    [100, 91, 12, 22],
-    [106, 78, 12, 18],
-  ]) {
-    ctx.fillStyle = p.outline
-    ctx.fillRect(x - 3, y - 3, w + 6, h + 6)
-    ctx.fillStyle = p.coat
-    ctx.fillRect(x, y, w, h)
-  }
-  ctx.fillStyle = p.mark
-  ctx.fillRect(106, 78, 12, 7)
-  sprite.value.grid.forEach((row, r) =>
-    row.forEach((role, c) => {
-      if (role === '.') return
-      ctx.fillStyle = paint[role]
-      ctx.fillRect(c * 4, r * 4, 4, 4)
-    }),
-  )
-  for (const { cx, cy } of sprite.value.eyes) {
-    ctx.fillStyle = '#322737'
-    if (sleep.value || blink) {
-      ctx.fillRect(cx - 7, cy, 14, 3)
-      continue
-    }
-    ctx.fillRect(cx - 7, cy - 8, 14, 16)
-    ctx.fillStyle = p.eye
-    ctx.fillRect(cx - 6, cy - 6, 12, 13)
-    ctx.fillStyle = '#191626'
-    ctx.fillRect(cx - 4 + lookX, cy - 6 + lookY, 8, 12)
-    ctx.fillStyle = '#fff'
-    ctx.fillRect(cx - 4 + lookX, cy - 5 + lookY, 4, 4)
-  }
-  ctx.fillStyle = p.outline
-  ctx.fillRect(47, 48, 2, 4)
-  ctx.fillRect(42, 51, 5, 2)
-  ctx.fillRect(49, 51, 5, 2)
-}
+  moved = false
 function resize() {
   width.value = innerWidth
   height.value = innerHeight
@@ -150,11 +93,8 @@ function follow(e: PointerEvent) {
   }
   const dx = Math.round(2 * Math.sign(x)),
     dy = Math.round(Math.sign(y))
-  if (dx === lookX && dy === lookY) return
-  lookX = dx
-  lookY = dy
-  cancelAnimationFrame(frame)
-  frame = requestAnimationFrame(draw)
+  lookX.value = dx
+  lookY.value = dy
 }
 function speak(text: string) {
   sleep.value = false
@@ -200,6 +140,23 @@ function menu(): Entry[] {
       label: '摸摸' + prefs.petName,
       icon: Heart,
       action: () => speak('呼噜噜 ♥'),
+    },
+    {
+      label: '打开寻宝册',
+      icon: BookOpen,
+      hint: found.value.length + '/3',
+      action: () => openApp('treasure'),
+    },
+    {
+      label: '去晴天菜园',
+      icon: Carrot,
+      hint: ripe.value ? ripe.value + ' 株可收' : '',
+      action: visitGarden,
+    },
+    {
+      label: '寻宝与收菜提醒',
+      checked: prefs.petHints,
+      action: () => (prefs.petHints = !prefs.petHints),
     },
     {
       label: '喂小鱼',
@@ -265,27 +222,20 @@ function menu(): Entry[] {
     { label: '隐藏宠物', icon: EyeOff, action: () => (prefs.pet = false) },
   ]
 }
-watch([sleep, sprite], draw)
 onMounted(() => {
-  draw()
   window.addEventListener('resize', resize)
   window.addEventListener('pointermove', follow)
   let step = 0
   idle = window.setInterval(() => {
     if (!prefs.animation || document.hidden) return
     if (Date.now() - last > 60000) sleep.value = true
-    const next = ++step % 32 === 0
-    if (blink !== next) {
-      blink = next
-      draw()
-    }
+    blink.value = ++step % 32 === 0
   }, 150)
 })
 onUnmounted(() => {
   clearTimeout(playTime)
   clearInterval(idle)
   clearTimeout(timer)
-  cancelAnimationFrame(frame)
   window.removeEventListener('resize', resize)
   window.removeEventListener('pointermove', follow)
 })
@@ -300,15 +250,40 @@ onUnmounted(() => {
     v-context="menu"
     @pointerdown="drag"
     @click="pet"
+    @dblclick="play"
   >
-    <span v-if="message || sleep">{{ message || 'Zzz…' }}</span>
-    <canvas
-      @dblclick="play"
+    <span
+      class="speech"
+      :class="{ raised: wearingHat }"
+      v-if="message || (sleep && !showInvite)"
+      >{{ message || 'Zzz…' }}</span
+    >
+    <PetPicture
       :class="{ playing }"
-      ref="canvas"
-      width="124"
-      height="132"
-    ></canvas>
+      :closed="sleep || blink"
+      :dx="lookX"
+      :dy="lookY"
+    />
+  </button>
+  <button
+    v-if="showInvite"
+    class="speech invite"
+    :style="{
+      left: 'clamp(72px, calc(' + pos.left + ' + 40px), 100% - 72px)',
+      top:
+        'max(44px, calc(' + pos.top + ' - ' + (wearingHat ? 64 : 48) + 'px))',
+    }"
+    @click="ripe ? visitGarden() : openApp('treasure')"
+  >
+    <template v-if="ripe"
+      ><Carrot :size="17" fill="#ffb461" />{{ ripe }} 株菜熟啦</template
+    >
+    <template v-else
+      ><Pixel name="treasure" />{{
+        found.length ? '继续寻宝' : '一起寻宝'
+      }}</template
+    >
+    <ChevronRight :size="14" />
   </button>
 </template>
 <style scoped>
@@ -331,18 +306,17 @@ onUnmounted(() => {
   border-radius: 50%;
   background: #10253555;
 }
-canvas {
+.portrait {
   width: 100%;
-  image-rendering: pixelated;
   filter: drop-shadow(0 2px 1px #23274445);
   animation: breathe 3s ease-in-out infinite;
   transform-origin: center bottom;
 }
-.pet:active canvas {
+.pet:active .portrait {
   animation: none;
   transform: scale(1.05, 0.96);
 }
-span {
+.speech {
   position: absolute;
   bottom: 105%;
   font-size: 13px;
@@ -355,12 +329,38 @@ span {
   white-space: nowrap;
   box-shadow: 2px 2px #19233444;
 }
+.speech.raised {
+  bottom: 124%;
+}
+.invite {
+  bottom: auto;
+  transform: translateX(-50%);
+  height: 36px;
+  gap: 4px;
+}
+.invite:after {
+  position: absolute;
+  content: '';
+  width: 9px;
+  height: 9px;
+  bottom: -7px;
+  background: inherit;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.invite:hover {
+  background: #ffebb0;
+}
+.invite .pixel {
+  width: 20px;
+}
 @keyframes breathe {
   50% {
     transform: scaleY(0.975);
   }
 }
-.pet canvas.playing {
+.pet .portrait.playing {
   animation: pounce 0.8s ease-in-out;
 }
 @keyframes pounce {
