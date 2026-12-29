@@ -1,14 +1,9 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { ArrowUpRight, Check, Clock3 } from 'lucide-vue-next'
-import { openApp, prefs, showDesktop, newsTab } from '../system'
+import { openApp, openStudio, prefs, showDesktop, newsTab } from '../system'
 const pending = [
   ['经典画图', '1j01/jspaint', '用画笔、填充和形状画图，导出 PNG。'],
-  [
-    '图片压缩',
-    'Donaldcwl/browser-image-compression',
-    '按大小压缩照片，比较处理前后的体积。',
-  ],
   ['图片识字', 'naptha/tesseract.js', '粘贴截图，提取中英文文字。'],
   ['代码实验室', 'live-codes/livecodes', '在独立环境里编辑和运行前端代码。'],
   ['思维导图', 'markmap/markmap', '把 Markdown 笔记展开为交互式导图。'],
@@ -16,6 +11,12 @@ const pending = [
   ['PDF 制作', 'pdfme/pdfme', '通过模板填写内容并导出 PDF。'],
 ]
 const done = [
+  [
+    '图片压缩',
+    '',
+    '用浏览器自带的图片编码功能调整画质和尺寸，对比体积。',
+    'compress',
+  ],
   [
     '桌面宠物',
     'JOhnsonKC201/pixelpets',
@@ -38,6 +39,8 @@ const done = [
 ]
 const completed = ref(false)
 function launch(id: string) {
+  if (id === 'compress') return openStudio('compress')
+  if (id === 'studio') return openStudio('pixel')
   if (id === 'pet') {
     prefs.pet = true
     showDesktop()
@@ -78,18 +81,20 @@ function launch(id: string) {
     <div
       class="item"
       v-for="[title, repo, desc, id] in completed ? done : pending"
-      :key="repo"
+      :key="title"
     >
       <Check v-if="id" color="#138256" /><Clock3 v-else color="#aa6718" />
       <div>
         <b>{{ title }}</b>
         <p>{{ desc }}</p>
         <a
+          v-if="repo"
           :href="'https://github.com/' + repo"
           target="_blank"
           rel="noopener noreferrer"
           >{{ repo }} <ArrowUpRight :size="13"
         /></a>
+        <small v-else>站内自制 · 仅本机处理</small>
       </div>
       <button v-if="id" class="btn" @click="launch(id)">打开</button>
     </div>

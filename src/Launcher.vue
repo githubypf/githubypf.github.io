@@ -47,7 +47,7 @@ const aliases: Record<string, string> = {
   focus: '学习 工作 番茄钟 时间 计时器 倒计时',
   journal: '日记 心情 记录',
   blog: '书架 博客 文章 阅读',
-  studio: '图片像素化',
+  studio: '图片工坊',
   kitchen: '料理 做菜 菜谱 烹饪',
   aquarium: '鱼缸 喂鱼 养鱼',
   photos: '相册 照片',

@@ -25,6 +25,7 @@ import {
 } from './pixels'
 
 const props = defineProps<{ active: boolean }>()
+const emit = defineEmits<{ pattern: [drawing: HTMLCanvasElement] }>()
 const tools = [
   { label: '画笔', icon: Pencil },
   { label: '橡皮', icon: Eraser },
@@ -229,6 +230,14 @@ function apply() {
   note.value = '可撤销上一步，两种尺寸分别保存。'
   finish()
 }
+function makePattern() {
+  finish()
+  paint()
+  const copy = document.createElement('canvas')
+  copy.width = copy.height = state.size
+  copy.getContext('2d')!.drawImage(canvas.value!, 0, 0)
+  emit('pattern', copy)
+}
 function download() {
   finish()
   paint()
@@ -374,6 +383,9 @@ onBeforeUnmount(() => {
         <button class="btn primary" @click="download" :disabled="empty">
           <Download :size="16" />导出 PNG
         </button>
+        <button class="btn pattern" @click="makePattern" :disabled="empty">
+          <Grid3x3 :size="16" />用这幅画做拼豆图纸
+        </button>
       </div>
     </div>
     <dialog ref="prompt">
@@ -501,6 +513,10 @@ input[type='color'] {
 }
 .export {
   grid-template-columns: 1fr 1.15fr;
+}
+.pattern {
+  grid-column: 1/-1;
+  background: #ffedab;
 }
 .export button,
 select {

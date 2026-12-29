@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, shallowRef, watch } from 'vue'
-import { toolRequest } from '../system'
+import { toolRequest, openStudio } from '../system'
 import Wheel from '../tools/Wheel.vue'
 import Compare from '../tools/Compare.vue'
 import Swatches from '../tools/Swatches.vue'
@@ -15,6 +15,9 @@ import {
   Dices,
   FileDiff,
   SwatchBook,
+  ImageDown,
+  Grid2x2,
+  Camera,
 } from 'lucide-vue-next'
 const tools = [
   {
@@ -195,6 +198,28 @@ async function paste() {
         >
           <component :is="t.icon" :size="30" /><b>{{ t.name }}</b
           ><small>{{ t.hint }}</small>
+        </button>
+        <button
+          class="tile"
+          style="background: #c4eeff"
+          @click="openStudio('compress')"
+        >
+          <ImageDown :size="30" /><b>图片压缩</b
+          ><small>缩小尺寸 · 转格式</small>
+        </button>
+        <button
+          class="tile"
+          style="background: #ffdeea"
+          @click="openStudio('frame')"
+        >
+          <Camera :size="30" /><b>拍立得</b><small>给照片贴张贴纸</small>
+        </button>
+        <button
+          class="tile"
+          style="background: #fff0af"
+          @click="openStudio('beads')"
+        >
+          <Grid2x2 :size="30" /><b>拼豆图纸</b><small>生成编号图 · 色卡</small>
         </button>
       </div>
     </template>

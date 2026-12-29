@@ -13,8 +13,26 @@ export interface Application {
 export const github = 'https://github.com/githubypf'
 export const now = ref(new Date())
 export const currentGame = ref('')
-export const activityLinks = [
+export const studioLinks = [
+  {
+    app: 'studio',
+    id: 'pixel',
+    title: '照片像素化',
+    words: '照片 马赛克 调色',
+  },
   { app: 'studio', id: 'draw', title: '像素手绘', words: '画板 画画' },
+  { app: 'studio', id: 'frame', title: '拍立得', words: '照片 贴纸 相框 边框' },
+  { app: 'studio', id: 'beads', title: '拼豆图纸', words: '十字绣 色卡 网格' },
+  {
+    app: 'studio',
+    id: 'compress',
+    title: '图片压缩',
+    words: '照片 缩小 格式 转换 WebP JPG',
+  },
+] as const
+export type StudioMode = (typeof studioLinks)[number]['id']
+export const activityLinks = [
+  ...studioLinks,
   {
     app: 'tools',
     id: 'wheel',
@@ -25,11 +43,15 @@ export const activityLinks = [
   { app: 'tools', id: 'compare', title: '文本对比', words: '差异 比较 diff' },
 ] as const
 export const toolRequest = ref('')
-export const drawRequest = ref(false)
+export const studioRequest = ref<StudioMode>()
+export function openStudio(mode: StudioMode) {
+  studioRequest.value = mode
+  openApp('studio')
+}
 export function openActivity(link: (typeof activityLinks)[number]) {
-  if (link.app === 'tools') toolRequest.value = link.id
-  else drawRequest.value = true
-  openApp(link.app)
+  if (link.app === 'studio') return openStudio(link.id)
+  toolRequest.value = link.id
+  openApp('tools')
 }
 export const newsTab = ref<'daily' | 'trending'>(
   location.hash === '#/app/trending' ? 'trending' : 'daily',
@@ -122,8 +144,8 @@ export const apps: Application[] = [
     title: '像素工坊',
     icon: 'studio',
     desktop: true,
-    width: 740,
-    height: 630,
+    width: 788,
+    height: 682,
     component: defineAsyncComponent(() => import('./apps/Studio.vue')),
   },
   {
