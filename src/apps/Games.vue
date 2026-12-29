@@ -12,6 +12,27 @@ import Cover from '../games/Cover.vue'
 defineProps<{ active: boolean }>()
 const valley =
   'https://wangzifan396-wzf.github.io/mini-browser-games/pocket-farm.html'
+const worlds = [
+  {
+    app: 'outing',
+    title: '山湖假日',
+    hint: '钓鱼、赶海、露营',
+    color: '#caefcd',
+  },
+  {
+    app: 'kitchen',
+    title: '菜园厨房',
+    hint: '选食材，掌握火候',
+    color: '#ffe2c0',
+  },
+  {
+    app: 'aquarium',
+    title: '桌面水族箱',
+    hint: '养鱼、喂食、造景',
+    color: '#c6ecff',
+  },
+  { app: 'puzzle', title: '旅行拼图', hint: '拼出四地风景', color: '#ffe0e4' },
+]
 const games = [
   {
     title: '晴天菜园',
@@ -78,11 +99,20 @@ const game = computed(() => games.find((g) => g.art === currentGame.value))
         <Gamepad2 :size="26" />
         <h2>游戏中心</h2>
         <span class="space"></span>
-        <button class="holiday" @click="openApp('outing')">
-          <Pixel name="outing" />山湖假日
-        </button>
+        <small>{{ games.length + worlds.length }} 款游戏</small>
       </div>
       <div class="tiles">
+        <button
+          v-for="g in worlds"
+          :key="g.app"
+          class="tile launch-game"
+          :data-app="g.app"
+          :style="{ background: g.color }"
+          @click="openApp(g.app)"
+        >
+          <div class="app-cover"><Pixel :name="g.app" /></div>
+          <b>{{ g.title }}</b><small>{{ g.hint }}</small>
+        </button>
         <button
           v-for="g in games"
           :key="g.art"
@@ -102,6 +132,13 @@ const game = computed(() => games.find((g) => g.art === currentGame.value))
         </button>
         /
         <b>{{ game.title }}</b>
+        <button
+          v-if="game.art === 'garden'"
+          class="journal"
+          @click="openApp('kitchen')"
+        >
+          <Pixel name="kitchen" />厨房
+        </button>
         <button
           v-if="game.art === 'garden'"
           class="journal"
@@ -142,7 +179,7 @@ const game = computed(() => games.find((g) => g.art === currentGame.value))
 </template>
 <style scoped>
 .arcade-panel {
-  padding: clamp(14px, 3cqw, 26px);
+  padding: clamp(14px, 2cqw, 18px) clamp(14px, 3cqw, 26px);
   user-select: none;
   touch-action: manipulation;
 }
@@ -156,20 +193,34 @@ const game = computed(() => games.find((g) => g.art === currentGame.value))
 .heading h2 {
   margin: 0;
 }
-.holiday {
-  font-weight: bold;
-  background: #d9f3d9;
-  font-size: 14px;
-  padding: 4px 10px;
-  border: 2px solid var(--ink);
-  box-shadow: 0 2px var(--ink);
-  border-radius: 9px;
+.app-cover {
+  width: 100%;
+  height: clamp(76px, 14cqw, 112px);
+  display: grid;
+  place-items: center;
+  margin-bottom: 6px;
 }
-.holiday:hover {
-  background: #ffedab;
+.app-cover .pixel {
+  width: clamp(60px, 10cqw, 92px);
+  filter: drop-shadow(0 4px #25334431);
 }
-.holiday .pixel {
-  width: 24px;
+.launch-game:hover .pixel {
+  transform: translateY(-3px);
+}
+.journal + .journal {
+  margin-left: 2px;
+}
+@container (min-width:700px) {
+  .tiles .tile {
+    padding-block: 10px;
+  }
+  .tiles .tile :deep(.cover),
+  .app-cover {
+    height: 80px;
+  }
+  .app-cover .pixel {
+    width: 78px;
+  }
 }
 .journal {
   margin-left: auto;
@@ -179,7 +230,13 @@ const game = computed(() => games.find((g) => g.art === currentGame.value))
 .journal .pixel {
   width: 20px;
 }
-@container (max-width: 360px) {
+@container (max-width: 410px) {
+  .journal .pixel {
+    display: none;
+  }
+  .crumb button {
+    font-size: 12px;
+  }
   .crumb {
     gap: 5px;
     font-size: 13px;

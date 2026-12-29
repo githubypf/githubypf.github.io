@@ -14,6 +14,78 @@ function sprite(colors: string, pattern: string) {
   return paths.map((path, i) => [palette[i], path])
 }
 export const icons: Record<string, string[][]> = {
+  kitchen: sprite(
+    '#ffd169 #e35039 #ae332c #6cb758 #ff8968 #b3d5eb',
+    `
+....................
+...........KK.......
+.....KK...KWWK......
+....KWWK..KWWK.KK...
+....KWWK...KK.KWWK..
+.....KK.KKKK...KK...
+.......KBBBBK.......
+.....KKKCCCCKKK.....
+...KKEEEEEEEEEEK....
+..KBBBBBBBBBBBBBK...
+.KKKKKKKKKKKKKKKKKK.
+KAKBEEBBBBBBBBBCCKAK
+KAKBEWBBBBBBBBBCCKAK
+.KKBEWBBBBBBBBBCCKK.
+..KBEEBBBBBBBBBCCK..
+..KCBBBBBBBBBBBCCK..
+...KCCCCCCCCCCCCK...
+....KKKKKKKKKKKK....
+....................
+....................`,
+  ),
+  aquarium: sprite(
+    '#75e5ff #299cdd #1564a3 #59c268 #ffa232 #ff6649',
+    `
+....................
+.KKKKKKKKKKKKKKKKKK.
+KWWWWWWWWWWWWWWWWWWK
+KCCCCCCCCCCCCCCCCCCK
+.KAAAAAAAAAAAAAAAAK.
+.KAWAABBBABBBABWABK.
+.KAWBBBBBBBBBBBBBBK.
+.KBBBBBWWBBBEFBBBBK.
+.KBBBBFEEEFBEFBBBBK.
+.KBBBEEKWEEFFFFBBBK.
+.KBBBBFEEEFBEEBBDBK.
+.KDBBBBFFBBBBBBDBBK.
+.KBDDCCBBBBBBCDCDCK.
+.KCDCDCCCCDCCCDDDCK.
+.KDDDCDAAADCCDDDDCK.
+.KKEEEEFAEAEFEFEAKK.
+KCCCCCCCCCCCCCCCCCCK
+.KKKKKKKKKKKKKKKKKK.
+....................
+....................`,
+  ),
+  puzzle: sprite(
+    '#77d455 #ffc644 #ff8f88 #599add #c44a55 #188091',
+    `
+....................
+...........KKK......
+..........KBBBBK....
+.....KKK..KBBBBK....
+....KAAAK.KKKBBKKK..
+..KKKAAAKKKKBBBBBK..
+.KAAAAAAAK.KBBBBBK..
+.KAWAAKKKAKKBBBKK...
+.KAAAKCCKAKKKKK.....
+.KAAAKCCKAAKKKDDKK..
+..KKKKCCKKKDDDDDDDK.
+.KCCCCCCCCKDDDDWDDK.
+.KCWCCCKKCKDDDDDDDK.
+.KCCCCKDDDKDDDKKKK..
+.KCCCEKDDDDDDDDDDK..
+.KCCCCCKKKDDDDDDDK..
+.KEEEEEEEKFFFFFFFK..
+..KKKKKKKKKKKKKKK...
+....................
+....................`,
+  ),
   outing: sprite(
     '#ffdc6b #75d9ff #5381bf #459669 #83d756 #197bc6',
     `

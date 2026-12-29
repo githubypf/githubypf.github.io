@@ -33,6 +33,12 @@ Vue 3、TypeScript 和 Vite 构建的像素风个人桌面。所有应用都在�
 
 数据库脚本位于 `supabase/migrations/`，当前项目已应用。前端 `src/guestbook.ts` 仅使用可公开的 publishable key。禁止把 service_role、secret key 或数据库密码写入前端。访客仅通过 guestbook_list 和 guestbook_write 两个 RPC 访问，按 12 条分页。所有文本均以纯文本展示。发帖有基础频率限制，未设置验证码和内容审核。若需要迁移到新的 Supabase 项目，请先应用迁移，再替换项目 URL 和 publishable key。
 
+## 游戏中心
+
+- [菜园厨房](https://githubypf.github.io/#/app/kitchen)有五种食材、十道菜谱。任选两种食材开火，指针进绿区时调火。送餐会给伙伴一块专属饼干，晴天菜园的累计收获可增加亲密度奖励，不扣菜园库存。
+- [桌面水族箱](https://githubypf.github.io/#/app/aquarium)开缸送两条银条鱼，在山湖岛钓到的新品种会自动入住。点击水面投喂，点击鱼种卡片切换显示。电脑支持迷你模式。
+- [旅行拼图](https://githubypf.github.io/#/app/puzzle)有四幅风景和三档难度。点击或拖动交换两块，正确归位后固定。每关独立保存进度和最佳步数。
+
 ## 山湖假日
 
 - [打开山湖假日](https://githubypf.github.io/#/app/outing)。点右上角的伙伴切换猫狗。在小屋可以改名、换毛色、抚摸、喂饼干或陪它玩球。两个伙伴的亲密度分开记录，离开网站不会减少。

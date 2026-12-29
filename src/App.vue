@@ -238,7 +238,7 @@ function drag(e: PointerEvent, id: string, size = false) {
         v-if="mobile && prefs.petHints"
         class="quest"
         @click="mailReady ? goOut('mail') : launch('treasure')"
-        title="打开寻宝册"
+        :title="mailReady ? '有新的旅行来信' : '打开寻宝册'"
         :aria-label="
           mailReady
             ? '有新的旅行来信'

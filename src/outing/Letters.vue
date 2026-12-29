@@ -25,6 +25,7 @@ import {
   place,
 } from './trip'
 import { sprite, download } from './print'
+import { openApp } from '../system'
 import Buddy from './Buddy.vue'
 import AwayScene from './AwayScene.vue'
 
@@ -260,6 +261,9 @@ async function save() {
           @click="showPending"
         >
           <Mail :size="15" />{{ mailReady ? '有一封来信待拆' : '查看投递进度' }}
+        </button>
+        <button v-else class="pending" @click="openApp('puzzle')">
+          去拼旅行风景 <ArrowRight :size="15" />
         </button>
       </div>
     </div>

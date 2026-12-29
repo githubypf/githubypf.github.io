@@ -33,6 +33,7 @@ export const places = [
 ] as const
 export type Place = (typeof places)[number]
 export const place = ref<Place>('map')
+export const requestedSpot = ref<number>()
 export function goOut(to: Place) {
   place.value = to
   openApp('outing')
@@ -69,6 +70,9 @@ function decode(raw: string | null) {
         : '豆包',
     pupCoat: count(d.pupCoat) % 3,
     catches: fish.map((_, i) => count(d.catches?.[i])),
+    tankTheme: count(d.tankTheme) % 3,
+    meals: fish.map((_, i) => count(d.meals?.[i])),
+    restingFish: fish.map((_, i) => d.restingFish?.[i] === true),
     finds: souvenirs.map((_, i) => count(d.finds?.[i])),
     shells: shells.map((_, i) => count(d.shells?.[i])),
     badges: badges.map((_, i) => count(d.badges?.[i])),
@@ -95,6 +99,21 @@ function read() {
   }
 }
 export const trip = reactive(read())
+export function setReef(index: number) {
+  if (index < 0 || index >= 3 || !Number.isInteger(index)) return
+  trip.tankTheme = index
+  save()
+}
+export function fedFish(index: number) {
+  if (!fish[index]) return
+  trip.meals[index]++
+  save()
+}
+export function flipFish(index: number) {
+  if (!fish[index]) return
+  trip.restingFish[index] = !trip.restingFish[index]
+  save()
+}
 export const secondsLeft = computed(() =>
   trip.envelope
     ? Math.max(0, Math.ceil((trip.envelope.due - now.value.getTime()) / 1000))

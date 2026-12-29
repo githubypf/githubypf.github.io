@@ -4,9 +4,10 @@ import { Fish, LifeBuoy } from 'lucide-vue-next'
 import LakeArt from './LakeArt.vue'
 import FishArt from './FishArt.vue'
 import { weather } from './weather'
+import { openApp } from '../system'
 import SkyMenu from './SkyMenu.vue'
 import WeatherLayer from './WeatherLayer.vue'
-import { catchFish, fish, trip } from './trip'
+import { catchFish, fish, trip, requestedSpot } from './trip'
 
 const props = defineProps<{ active: boolean }>()
 const spots = ['浅滩', '水草', '深水']
@@ -100,6 +101,16 @@ function select(i: number) {
   state.value = 'ready'
 }
 watch(
+  [requestedSpot, () => props.active],
+  ([index, active]) => {
+    if (active && index !== undefined) {
+      select(index)
+      requestedSpot.value = undefined
+    }
+  },
+  { immediate: true },
+)
+watch(
   () => props.active,
   (active) => {
     if (!active) pause()
@@ -132,6 +143,9 @@ onUnmounted(() => {
         @click="cast"
       >
         <span v-if="paused">已暂停 · 点这里继续</span>
+      </button>
+      <button class="fish-tank" @click="openApp('aquarium')">
+        <Pixel name="aquarium" />鱼缸
       </button>
       <SkyMenu class="lake-sky" />
     </div>
@@ -202,6 +216,24 @@ onUnmounted(() => {
   position: absolute;
   top: 7px;
   right: 8px;
+}
+.fish-tank {
+  position: absolute;
+  top: 7px;
+  left: 8px;
+  background: #fffdec;
+  border: 1.5px solid #293447;
+  border-radius: 8px;
+  height: 32px;
+  padding: 0 7px;
+  font-size: 13px;
+  font-weight: bold;
+}
+.fish-tank .pixel {
+  width: 20px;
+}
+.fish-tank:hover {
+  background: #ffde8e;
 }
 .water span {
   background: #122d48e8;
