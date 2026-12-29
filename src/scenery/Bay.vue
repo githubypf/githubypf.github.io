@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { useId } from 'vue'
-defineProps<{ moving: boolean }>()
+import { computed, useId } from 'vue'
+import { skyAt } from './sky'
+const props = defineProps<{ moving: boolean; progress?: number }>()
 const key = useId()
 const paint = (name: string) => 'url(#' + key + name + ')'
 const href = (name: string) => '#' + key + name
@@ -113,6 +114,79 @@ const lights = marks(165, () => {
     rnd(2) + 1,
   ]
 })
+
+// Key colours at 18, 21, 00, 03 and 06 local time.
+const night = computed(() => {
+  if (props.progress === undefined) return
+  const { t, altitude: depth, tint } = skyAt(props.progress)
+  const twilight = Math.max(0, 1 - depth * 1.24)
+  return {
+    zenith: tint(0x231b59, 0x101641, 0x030c28, 0x0e1747, 0x282765),
+    upper: tint(0x652f79, 0x343174, 0x0c214e, 0x31307c, 0x5253a3),
+    lower: tint(0xed6276, 0x9d5fa7, 0x145d78, 0x826eae, 0xe58fb0),
+    horizon: tint(0xffce74, 0xff9677, 0x54bdad, 0xe092b9, 0xffdd9e),
+    cloud: tint(0xae446c, 0x473d81, 0x273769, 0x554588, 0xa5649a),
+    ridge: tint(0x9e506f, 0x644579, 0x254765, 0x644d86, 0x905e8b),
+    water: tint(0xd56370, 0x775599, 0x16768a, 0x6c629e, 0xac79a0),
+    deep: tint(0x331c54, 0x1a2050, 0x061631, 0x151d47, 0x332a69),
+    glow: tint(0xffe790, 0xffc5ae, 0x90ffe2, 0xe3c9ff, 0xfff0ad),
+    twilight,
+    aurora: 0.25 + 0.75 * depth,
+    moonX: Math.round(200 + 65 * t),
+    moonY: Math.round(167 - 44 * depth),
+    sunY: Math.round(152 + depth * 106),
+    moonlight: Math.max(0, Math.min(1, (depth - 0.45) * 3.5)),
+  }
+})
+
+const skyArt = computed(() => {
+  // A fixed stepped profile, with tapered bands of light fading upward.
+  const ribbon = (peaks: number[], phase: number) => {
+    const profile = Array.from({ length: 264 }, (_, i) => {
+      const u = (i * (peaks.length - 1)) / 264
+      const j = Math.floor(u)
+      const smooth = (1 - Math.cos((u - j) * Math.PI)) / 2
+      const y = peaks[j] + (peaks[j + 1] - peaks[j]) * smooth
+      return {
+        y: Math.round(y),
+        length: 0.76 + Math.sin(i * 0.095 + phase) * 0.25 + rnd(20) * 0.01,
+      }
+    })
+    return [76, 50, 31, 17, 9, 4, 1].map((h, i) => ({
+      opacity: [0.055, 0.07, 0.11, 0.15, 0.21, 0.34, 0.55][i],
+      d: marks(profile.length, (j) => {
+        const { y, length } = profile[j]
+        const height = Math.max(1, Math.round(h * length))
+        return [j * 2 - 8, y - height, 2, height]
+      }),
+    }))
+  }
+  const crescent = marks(41, (i) => {
+    const radius = Math.round(Math.sqrt(20.3 ** 2 - (i - 20) ** 2))
+    const hole = Math.round(Math.sqrt(Math.max(0, 18.75 ** 2 - (i - 15) ** 2)))
+    return [
+      -radius,
+      i - 20,
+      Math.min(radius * 2, Math.max(1, radius + 8 - hole)),
+    ]
+  })
+  const swells = [1, 2, 3].map((n) =>
+    marks(112, () => {
+      const y = rnd(94)
+      const x = 225 + rnd(185) - 65 + Math.sin(y * 0.14) * 6
+      return [x, 193 + y, 2 + rnd(2 + 4 * n)]
+    }),
+  )
+  return {
+    crescent,
+    swells,
+    violet: ribbon([55, 24, 49, 22, 81, 91, 67, 47, 19, 64, 39, 23], 1),
+    green: ribbon(
+      [76, 110, 66, 34, 72, 48, 103, 112, 92, 55, 78, 43, 91, 60],
+      0,
+    ),
+  }
+})
 </script>
 <template>
   <svg
@@ -126,6 +200,50 @@ const lights = marks(165, () => {
     :class="{ moving }"
   >
     <defs>
+      <template v-if="night">
+        <linearGradient :id="key + 'nightSky'" x2="0" y2="1">
+          <stop :stop-color="night.zenith" />
+          <stop offset=".46" :stop-color="night.upper" />
+          <stop offset=".78" :stop-color="night.lower" />
+          <stop offset="1" :stop-color="night.horizon" />
+        </linearGradient>
+        <linearGradient :id="key + 'tide'" x2="0" y2="1">
+          <stop :stop-color="night.horizon" />
+          <stop offset=".17" :stop-color="night.water" />
+          <stop offset=".83" :stop-color="night.deep" />
+          <stop offset="1" stop-color="#101735" />
+        </linearGradient>
+        <linearGradient :id="key + 'polar'">
+          <stop stop-color="#7092ff" />
+          <stop offset=".18" stop-color="#4de7e7" />
+          <stop offset=".35" stop-color="#54f3b3" />
+          <stop offset=".48" stop-color="#78f6fe" />
+          <stop offset=".62" stop-color="#59fbb7" />
+          <stop offset=".75" stop-color="#a8f3fb" />
+          <stop offset=".92" stop-color="#7eabff" />
+          <stop offset="1" stop-color="#b483fa" />
+        </linearGradient>
+        <linearGradient :id="key + 'orchid'">
+          <stop stop-color="#7388ff" />
+          <stop offset=".4" stop-color="#e796ff" />
+          <stop offset=".65" stop-color="#6ea5ff" />
+          <stop offset="1" stop-color="#be93ff" />
+        </linearGradient>
+        <radialGradient :id="key + 'afterglow'">
+          <stop stop-color="#fffbc9" />
+          <stop offset=".32" stop-color="#ffb452" stop-opacity=".73" />
+          <stop offset="1" stop-color="#fa5b57" stop-opacity="0" />
+        </radialGradient>
+        <radialGradient :id="key + 'quiet'">
+          <stop stop-color="#091033" stop-opacity=".71" />
+          <stop offset=".52" stop-color="#091033" stop-opacity=".55" />
+          <stop offset="1" stop-color="#091033" stop-opacity="0" />
+        </radialGradient>
+        <radialGradient :id="key + 'mirror'">
+          <stop :stop-color="night.glow" stop-opacity=".7" />
+          <stop offset="1" :stop-color="night.glow" stop-opacity="0" />
+        </radialGradient>
+      </template>
       <linearGradient :id="key + 'sky'" x2="0" y2="1">
         <stop stop-color="#0b112b" />
         <stop offset=".36" stop-color="#182854" />
@@ -209,7 +327,25 @@ const lights = marks(165, () => {
         <path fill="#78617b" d="M-6-21H6v4H-6Z" />
       </g>
     </defs>
-    <path :fill="paint('sky')" d="M0 0h512v186H0Z" />
+    <path :fill="paint(night ? 'nightSky' : 'sky')" d="M0 0h512v186H0Z" />
+    <g v-if="night" :opacity="night.aurora">
+      <g class="ribbon" :fill="paint('orchid')" opacity=".85">
+        <path
+          v-for="(layer, j) in skyArt.violet"
+          :key="j"
+          :d="layer.d"
+          :opacity="layer.opacity"
+        />
+      </g>
+      <g class="ribbon green" :fill="paint('polar')">
+        <path
+          v-for="(layer, j) in skyArt.green"
+          :key="j"
+          :d="layer.d"
+          :opacity="layer.opacity"
+        />
+      </g>
+    </g>
     <path fill="#d7dafe" opacity=".23" :d="belt" />
     <path fill="#b8d5fa" opacity=".46" :d="stars[0]" />
     <path fill="#b5ecff" opacity=".77" :d="stars[1]" />
@@ -239,14 +375,65 @@ const lights = marks(165, () => {
     <use class="meteor late" :href="href('meteor')" x="180" y="32" />
     <!-- Silver edges of the high clouds -->
     <path
+      v-if="!night"
       fill="#344776"
       d="M0 70h58v6h12v-4h30v6h20v7h23v4h18v2H86v3H0Zm310 12h26v-5h36v-7h15v-4h28v6h24v-9h21v-9h52v35H342v-3h-32Z"
     />
     <path
+      v-if="!night"
       fill="#6573a1"
       d="M92 93h52v2H92Zm41 6h32v1h-32Zm172-13h34v2h-34Zm42 5h67v3h-67Zm-6 7h30v1h-30Z"
     />
-    <g transform="translate(0 16)">
+    <g v-if="night">
+      <ellipse cx="256" cy="51" rx="162" ry="62" :fill="paint('quiet')" />
+      <g :opacity="0.35 + 0.65 * night.twilight">
+        <!-- Layered ribbons of sunset cloud, lit from beneath. -->
+        <path
+          :fill="night.cloud"
+          d="M0 83h47v5h33v9h24v4h26v6h31v3H0Zm305 6h44v-4h39v-7h29v-7h49v-7h46v33H375v-3h-70Z"
+        />
+        <path
+          :fill="night.lower"
+          d="M0 101h76v3h39v3h32v3h26v2H0Zm321-7h59v-3h56v-3h76v8H321Z"
+        />
+        <path
+          :fill="night.horizon"
+          opacity=".75"
+          d="M86 111h92v2H86Zm66 7h34v1h-34Zm33-8h14v1h-14Zm118-15h83v2h-83Zm54 7h51v1h-51Z"
+        />
+      </g>
+      <g v-if="night.twilight" :opacity="Math.min(1, night.twilight * 2.7)">
+        <ellipse
+          cx="232"
+          :cy="Math.min(183, night.sunY)"
+          rx="151"
+          ry="75"
+          :fill="paint('afterglow')"
+        />
+        <g :transform="'translate(0 ' + (night.sunY - 119) + ')'">
+          <path :d="moon" fill="#fff3ac" />
+          <path
+            fill="#ffb96a"
+            d="M211 121h42v1h-42Zm1 5h40v2h-40Zm3 6h34v2h-34Zm6 5h22v2h-22Z"
+          />
+        </g>
+        <path
+          fill="#ffe5ab"
+          d="M118 140h38v-3h16v3h27v2h16v2h-97Zm129 6h31v-2h49v2h-16v2h-64Zm-49 14h25v2h-25Z"
+          opacity=".8"
+        />
+      </g>
+      <g
+        :opacity="night.moonlight"
+        :transform="'translate(' + night.moonX + ' ' + night.moonY + ')'"
+      >
+        <circle r="49" :fill="paint('halo')" opacity=".62" />
+        <path :d="skyArt.crescent" fill="#fff8d6" />
+        <use :href="href('spark')" x="9" y="-3" />
+        <use :href="href('spark')" x="17" y="-12" />
+      </g>
+    </g>
+    <g v-else transform="translate(0 16)">
       <circle cx="232" cy="119" r="79" :fill="paint('halo')" />
       <circle cx="232" cy="119" r="30" fill="#ccf8ff" opacity=".1" />
       <circle cx="232" cy="119" r="24" fill="#fffdd0" opacity=".22" />
@@ -265,14 +452,30 @@ const lights = marks(165, () => {
       v-for="(d, j) in hills"
       :key="j"
       :d="d"
-      :fill="['#555e8b', '#354978', '#233358'][j]"
+      :fill="
+        [night?.ridge ?? '#555e8b', night?.cloud ?? '#354978', '#233358'][j]
+      "
     />
-    <path :fill="paint('sea')" d="M0 182h512v106H0Z" />
+    <path :fill="paint(night ? 'tide' : 'sea')" d="M0 182h512v106H0Z" />
+    <g v-if="night">
+      <ellipse cx="232" cy="187" rx="55" ry="94" :fill="paint('mirror')" />
+      <g :opacity="0.25 + 0.45 * night.aurora" class="mirror">
+        <path :d="skyArt.swells[0]" :fill="night.glow" opacity=".64" />
+        <path :d="skyArt.swells[1]" :fill="night.lower" opacity=".67" />
+        <path
+          :d="skyArt.swells[2]"
+          :fill="paint('polar')"
+          :opacity="night.moonlight * 0.55"
+        />
+      </g>
+    </g>
     <path
       v-for="(d, j) in ripples"
       :key="j"
       :d="d"
-      :fill="['#081a35', '#6c93b1', '#528cba'][j]"
+      :fill="
+        ['#081a35', night?.lower ?? '#6c93b1', night?.water ?? '#528cba'][j]
+      "
       opacity=".35"
     />
     <path
@@ -280,7 +483,9 @@ const lights = marks(165, () => {
       :key="j"
       :class="j === 1 ? 'water' : ''"
       :d="d"
-      :fill="['#fffbd9', '#b0e4fa', '#7fb9db'][j]"
+      :fill="
+        ['#fffbd9', night?.glow ?? '#b0e4fa', night?.horizon ?? '#7fb9db'][j]
+      "
       :opacity="[0.84, 0.64, 0.43][j]"
     />
     <path
@@ -462,6 +667,16 @@ svg {
   opacity: 0;
 }
 @media (prefers-reduced-motion: no-preference) {
+  .moving .ribbon {
+    animation: shimmer 17s steps(18) infinite alternate;
+  }
+  .moving .green {
+    animation-direction: alternate-reverse;
+    animation-duration: 12s;
+  }
+  .moving .mirror {
+    animation: twilit 6s steps(6) infinite alternate;
+  }
   .moving .meteor {
     animation: shoot 19s steps(58) -17s infinite;
   }
@@ -483,6 +698,22 @@ svg {
   .moving .beam,
   .moving .beacon {
     animation: pulse 6s steps(10) infinite alternate;
+  }
+}
+@keyframes shimmer {
+  from {
+    opacity: 0.76;
+    transform: translate(-4px, 2px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(4px, -3px);
+  }
+}
+@keyframes twilit {
+  to {
+    transform: translateX(-6px);
+    opacity: 0.28;
   }
 }
 @keyframes shoot {

@@ -1,7 +1,13 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { Check, Wallpaper, X, Sun, Moon, Eclipse } from 'lucide-vue-next'
-import { byTime, landscapes, clockOpen } from './index'
+import {
+  byTime,
+  landscapes,
+  clockOpen,
+  sceneProgress,
+  nextScene,
+} from './index'
 import { localError, prefs } from '../system'
 import { focusBadge } from '../focus/timer'
 import Buddy from '../outing/Buddy.vue'
@@ -10,7 +16,10 @@ import { buddyName } from '../outing/trip'
 defineProps<{ time: string; date: string; suffix: string; moving: boolean }>()
 const dialog = ref<HTMLDialogElement>()
 const quiet = ref(false)
-const choice = ref([4, 5].includes(prefs.wall) ? prefs.wall : 6)
+const choice = computed(() => {
+  const id = prefs.clockScene || prefs.wall
+  return id === 4 || id === 5 ? id : 6
+})
 const view = computed(() =>
   landscapes.find((s) => s.id === byTime(choice.value))!,
 )
@@ -41,9 +50,15 @@ function speak() {
   clearTimeout(clear)
   clear = window.setTimeout(() => (speech.value = ''), 3200)
 }
-function select(id: number) {
-  choice.value = id
+watch(view, () => {
+  index = 0
+  clearTimeout(clear)
   speech.value = ''
+})
+function select(id: number) {
+  prefs.clockScene = id
+  speech.value = ''
+  wake()
 }
 function wake() {
   quiet.value = false
@@ -75,6 +90,7 @@ onUnmounted(() => {
   >
     <component
       :is="view.art"
+      :progress="choice === 6 ? sceneProgress : undefined"
       :moving="moving"
       class="scene"
       aria-hidden="true"
@@ -86,6 +102,15 @@ onUnmounted(() => {
       <div>{{ date }}</div>
       <p v-if="focusBadge"><Pixel name="focus" />{{ focusBadge }}</p>
     </section>
+    <div role="status" class="mode">
+      <component
+        :is="view.id === 5 ? Moon : Sun"
+        :size="17"
+        aria-hidden="true"
+      />
+      <strong>{{ choice === 6 ? '昼夜' : '固定' }} · {{ view.title }}</strong>
+      <span v-if="choice === 6">{{ nextScene }}</span>
+    </div>
     <button
       v-if="prefs.pet"
       class="buddy-stop"
@@ -128,9 +153,7 @@ onUnmounted(() => {
         :key="b.id"
         :aria-pressed="choice === b.id"
         :title="
-          b.id === 6
-            ? '本地时间早 6 点至晚 6 点显示花田，其余时间显示海湾'
-            : b.title
+          b.id === 6 ? '跟随本地时间，' + nextScene : '固定显示' + b.title
         "
         @click="select(b.id)"
       >
@@ -208,6 +231,7 @@ p {
   padding: 4px 13px;
   font-variant-numeric: tabular-nums;
 }
+.mode,
 .exit,
 nav {
   position: absolute;
@@ -215,7 +239,29 @@ nav {
   border: 1px solid #fff9;
   border-radius: 18px;
   box-shadow: 0 4px 0 #111b3b44;
-  transition: opacity 0.4s;
+  transition: opacity 0.2s;
+}
+.mode {
+  top: max(14px, env(safe-area-inset-top));
+  left: max(14px, env(safe-area-inset-left));
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 14px;
+  height: 42px;
+  font-size: 13px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.mode svg {
+  color: #ffe487;
+  fill: #ffcd56;
+}
+.mode span {
+  border-left: 1px solid #fff5;
+  padding-left: 9px;
+  font-variant-numeric: tabular-nums;
+  color: #b5efff;
 }
 .exit {
   right: max(14px, env(safe-area-inset-right));
@@ -253,9 +299,20 @@ nav button.apply {
 nav button:disabled {
   opacity: 1;
 }
+.quiet:not(:has(nav :focus-visible)) .mode,
 .quiet nav:not(:has(:focus-visible)) {
   opacity: 0;
-  pointer-events: none;
+  visibility: hidden;
+  transition:
+    opacity 0.32s,
+    visibility 0s 0.32s;
+}
+@media (hover: hover) {
+  .quiet:has(nav:hover) .mode,
+  .quiet nav:hover {
+    visibility: visible;
+    opacity: 1;
+  }
 }
 .quiet .exit:not(:focus-visible) {
   opacity: 0.28;
@@ -308,6 +365,11 @@ nav button:disabled {
   }
 }
 @media (max-width: 430px) {
+  .mode {
+    font-size: 12px;
+    padding: 0 9px;
+    gap: 5px;
+  }
   nav button {
     gap: 3px;
     font-size: 13px;
@@ -316,10 +378,30 @@ nav button:disabled {
     display: none;
   }
 }
-@media (max-height: 490px) {
+@media (max-height: 570px) {
   section {
-    top: 3%;
+    top: max(56px, env(safe-area-inset-top) + 42px);
   }
+}
+@media (max-height: 570px) and (min-width: 540px) and (min-aspect-ratio: 3/2) {
+  section {
+    top: 4%;
+  }
+  .mode {
+    flex-wrap: wrap;
+    width: 125px;
+    height: auto;
+    gap: 4px;
+    border-radius: 12px;
+    padding: 7px 9px;
+    font-size: 12px;
+  }
+  .mode span {
+    border: 0;
+    padding-left: 21px;
+  }
+}
+@media (max-height: 490px) {
   .buddy-stop,
   .dark .buddy-stop {
     bottom: 26%;

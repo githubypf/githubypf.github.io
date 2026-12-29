@@ -1,6 +1,31 @@
 <script setup lang="ts">
-import { useId } from 'vue'
-defineProps<{ moving: boolean }>()
+import { computed, useId } from 'vue'
+import { skyAt } from './sky'
+const props = defineProps<{ moving: boolean; progress?: number }>()
+
+// Key colours at 06, 09, 12, 15 and 18 local time. Recalculate only when
+// the parent advances the clock. The upper sky stays dark behind the digits.
+const daylight = computed(() => {
+  if (props.progress === undefined) return
+  const { t: p, altitude, tint } = skyAt(props.progress)
+  return {
+    x: Math.round(211 + p * 90),
+    y: Math.round(125 - 13 * altitude),
+    low: 1 - altitude,
+    glow: tint(0xff9f64, 0xffdf74, 0xfff8a7, 0xffcf61, 0xff8753),
+    sun: tint(0xffef99, 0xfffbc3, 0xffffed, 0xfff699, 0xffd165),
+    zenith: tint(0x302b69, 0x245493, 0x124b88, 0x354996, 0x2d1f58),
+    blue: tint(0x905780, 0x307bb3, 0x147da5, 0x526ebe, 0x874577),
+    haze: tint(0xffa578, 0x84d8e6, 0x60cdd6, 0xe5acc1, 0xf07267),
+    horizon: tint(0xffdf9f, 0xffefd0, 0xfff7cb, 0xffdc92, 0xffb055),
+    cloud: tint(0xffb095, 0xfffbec, 0xfffdec, 0xffe6c6, 0xff976f),
+    shade: tint(0xb46783, 0x96cbea, 0xa0e3e1, 0xada7d9, 0x9c537d),
+    ridge: tint(0x947099, 0x73a9c2, 0x5daab5, 0x9d8bbe, 0x89567f),
+    snow: tint(0xffbc99, 0xfff5e1, 0xe4fff2, 0xffd7b1, 0xff9a78),
+    hills: tint(0x695580, 0x517fb4, 0x398aaa, 0x6868a5, 0x644072),
+    field: tint(0x613366, 0xfcc758, 0x219780, 0xe98444, 0x551d56),
+  }
+})
 const id = useId()
 const sails = [0, 90, 180, 270]
 const visitors: [number, number, string, number][] = [
@@ -111,6 +136,42 @@ const flowers = layer()
     shape-rendering="crispEdges"
   >
     <defs>
+      <template v-if="daylight">
+        <linearGradient :id="id + 'dawn'" x2="0" y2="1">
+          <stop :stop-color="daylight.zenith" />
+          <stop offset=".39" :stop-color="daylight.blue" />
+          <stop offset=".63" :stop-color="daylight.haze" />
+          <stop offset=".78" :stop-color="daylight.horizon" />
+          <stop offset="1" :stop-color="daylight.cloud" />
+        </linearGradient>
+        <radialGradient :id="id + 'clockShade'">
+          <stop stop-color="#173669" stop-opacity=".34" />
+          <stop offset=".62" stop-color="#173669" stop-opacity=".32" />
+          <stop offset="1" stop-color="#173669" stop-opacity="0" />
+        </radialGradient>
+        <radialGradient :id="id + 'halo'">
+          <stop :stop-color="daylight.glow" stop-opacity=".85" />
+          <stop offset=".28" :stop-color="daylight.glow" stop-opacity=".52" />
+          <stop offset="1" :stop-color="daylight.glow" stop-opacity="0" />
+        </radialGradient>
+        <linearGradient :id="id + 'shadow'" x2="0" y2="1">
+          <stop stop-color="#ffac55" stop-opacity="0" />
+          <stop
+            offset=".26"
+            :stop-color="daylight.field"
+            :stop-opacity="0.13 + daylight.low * 0.22"
+          />
+          <stop
+            offset="1"
+            :stop-color="daylight.field"
+            :stop-opacity="0.08 + daylight.low * 0.46"
+          />
+        </linearGradient>
+        <path
+          :id="id + 'disc'"
+          d="M-5-14h10v1h3v2h3v3h2v3h1v10h-1v3h-2v3H8v2H5v1H-5v-1h-3v-2h-3V8h-2V5h-1V-5h1v-3h2v-3h3v-2h3Z"
+        />
+      </template>
       <linearGradient :id="id + 'sky'" x2="0" y2="1">
         <stop stop-color="#1560b1" />
         <stop offset=".48" stop-color="#308dda" />
@@ -130,19 +191,19 @@ const flowers = layer()
       </linearGradient>
       <g :id="id + 'cloud'">
         <path
-          fill="#d0edff"
+          :fill="daylight?.shade ?? '#d0edff'"
           d="M0 40h8v-4h14v-5h7v-7h4v-3h10v-5h5v-6h6V7h5V3h8V0h13v3h6v4h4v5h5v9h5v-3h8v-2h10v3h5v5h4v6h6v-2h12v4h4v3h9v4h7v4H0Z"
         />
         <path
-          fill="#fffeed"
+          :fill="daylight?.cloud ?? '#fffeed'"
           d="M8 36h14v-5h7v-7h4v-3h10v-5h5v-6h6V7h5V3h8V0h13v3h6v4h4v5h5v9h5v-3h8v-2h10v3h5v5h4v6h-4v-3h-5v-4h-9v2h-5v6h-4v3h-9v-4h-8v2h-8v-4h-6v-3h-8v3h-7v4h-9v-3h-6v2h-6v5Z"
         />
         <path
-          fill="#ecfaff"
+          :fill="daylight?.snow ?? '#ecfaff'"
           d="M48 22h7v-5h5v-3h8v3h-4v3h-5v4H48Zm25-2h6v2h5v6h-5v-3h-6Zm51 13h8v-4h12v4h5v2h-25Z"
         />
         <path
-          fill="#a5d9fa"
+          :fill="daylight?.ridge ?? '#a5d9fa'"
           d="M37 40h12v-3h7v-4h10v3h6v3h17v3H37Zm68-1h9v-3h13v3h8v3h-30Z"
         />
       </g>
@@ -218,14 +279,65 @@ const flowers = layer()
         <path fill="#ffe53b" d="M-3-3h5v3h-5Z" />
       </g>
     </defs>
-    <rect width="512" height="180" :fill="'url(#' + id + 'sky)'" />
+    <rect
+      width="512"
+      height="180"
+      :fill="'url(#' + id + (daylight ? 'dawn' : 'sky)')"
+    />
+    <g v-if="daylight">
+      <path
+        :fill="daylight.cloud"
+        opacity=".57"
+        d="M0 56h46v2H0zm18 4h41v1H18zm98 27h39v-3h32v3h12v2h-83zm63 6h37v1h-37zm114 4h19v-2h44v3h-63zm27-4h52v-1h10v3h-62zm73-53h72v2h-72z"
+      />
+      <g :transform="'translate(' + daylight.x + ' ' + daylight.y + ')'">
+        <rect
+          x="-78"
+          y="-78"
+          width="156"
+          height="156"
+          :fill="'url(#' + id + 'halo)'"
+        />
+        <g :fill="daylight.glow">
+          <use :href="'#' + id + 'disc'" transform="scale(1.7)" opacity=".18" />
+          <use
+            :href="'#' + id + 'disc'"
+            transform="scale(1.32)"
+            opacity=".42"
+          />
+          <path
+            opacity=".78"
+            d="M14-18l4-5 2 2-5 4zm-33-4 5 5-2 1-5-4zM-35-1h13v2h-13Zm57 0h12v2H22Z"
+          />
+        </g>
+        <use :href="'#' + id + 'disc'" :fill="daylight.sun" />
+        <path
+          fill="#fffdf0"
+          opacity=".8"
+          d="M-9-6h2v-3h3v-2h7v1h-5v2h-4v3h-2v3h-1Z"
+        />
+        <path
+          :fill="daylight.cloud"
+          opacity=".82"
+          d="M-44 3h31v-1h9v2h-40zm13 3h15v1h-15zM9 7h30v2H9zm14-3h9v1h-9z"
+        />
+      </g>
+    </g>
     <g class="drift">
       <path
+        v-if="!daylight"
         fill="#bbeaff"
         opacity=".8"
         d="M66 31h30v2H66Zm4 4h15v1H70Zm52-10h20v2h-20Zm210 19h12v-2h10v4h-22Zm29-5h10v2h-10Zm-225 20h15v-3h14v4h-29Z"
       />
-      <use :href="'#' + id + 'cloud'" transform="translate(43 32) scale(.43)" />
+      <use
+        :href="'#' + id + 'cloud'"
+        :transform="
+          daylight
+            ? 'translate(43 32) scale(.35)'
+            : 'translate(43 32) scale(.43)'
+        "
+      />
       <use
         :href="'#' + id + 'cloud'"
         transform="translate(350 15) scale(.55)"
@@ -244,55 +356,69 @@ const flowers = layer()
       />
       <use
         :href="'#' + id + 'cloud'"
+        v-if="!daylight"
         transform="translate(252 94) scale(.38)"
       />
     </g>
+    <rect
+      v-if="daylight"
+      x="108"
+      y="-8"
+      width="296"
+      height="117"
+      :fill="'url(#' + id + 'clockShade)'"
+    />
     <path
       fill="#174578"
+      :transform="daylight ? 'translate(112 10) scale(.95)' : undefined"
       d="M197 82h3v1h2v1h2v-2h3v1h-2v2h-4v-1h-4Zm13-5h3v1h2v1h2v-2h4v1h-3v2h-5v-1h-3Zm4 11h3v1h2v-1h3v1h-2v1h-4v-1h-2Z"
     />
-    <g class="balloon">
-      <path
-        fill="#b53d4a"
-        d="M118 59h2v-4h3v-2h5v-2h6v2h4v2h3v4h2v11h-2v4h-3v3h-3v4h-8v-4h-3v-3h-3v-4h-3Z"
-      />
-      <path
-        fill="#ff6743"
-        d="M119 60h2v-4h4v-2h4v-2h5v2h3v2h2v3h2v8h-2v3h-5v4h-6v-2h-5v-3h-4Z"
-      />
-      <path
-        fill="#ffeea2"
-        d="M125 54h4v3h-3v4h-1v7h2v6h2v3h-3v-2h-2v-5h-2V59h2v-3h1Zm8-1h2v2h2v4h2v10h-2v4h-2v4h-2v-6h2V59h-2Z"
-      />
-      <path fill="#502f3b" d="M127 81h1v3h5v-3h1v7h-7Z" />
-      <path fill="#ffae4f" d="M128 85h4v2h-4Z" />
+    <g :transform="daylight ? 'translate(-25 -4)' : undefined">
+      <g class="balloon">
+        <path
+          fill="#b53d4a"
+          d="M118 59h2v-4h3v-2h5v-2h6v2h4v2h3v4h2v11h-2v4h-3v3h-3v4h-8v-4h-3v-3h-3v-4h-3Z"
+        />
+        <path
+          fill="#ff6743"
+          d="M119 60h2v-4h4v-2h4v-2h5v2h3v2h2v3h2v8h-2v3h-5v4h-6v-2h-5v-3h-4Z"
+        />
+        <path
+          fill="#ffeea2"
+          d="M125 54h4v3h-3v4h-1v7h2v6h2v3h-3v-2h-2v-5h-2V59h2v-3h1Zm8-1h2v2h2v4h2v10h-2v4h-2v4h-2v-6h2V59h-2Z"
+        />
+        <path fill="#502f3b" d="M127 81h1v3h5v-3h1v7h-7Z" />
+        <path fill="#ffae4f" d="M128 85h4v2h-4Z" />
+      </g>
     </g>
     <path
-      fill="#8bc1e5"
+      :fill="daylight?.ridge ?? '#8bc1e5'"
       d="M0 113h31v-6h13v-4h13v5h12v6h16v6h29v-7h23v-5h10v8h21v7h47v-6h21v3h18v6h43v-9h9v-6h12v-4h9v-6h10v-6h6v-6h8v6h7v3h5v8h11v6h15v-9h12v-7h18v-6h9v-4h6v5h8v5h7v7h19v12h54v58H0Z"
     />
     <path
-      fill="#e2f5fc"
+      :fill="daylight?.snow ?? '#e2f5fc'"
       d="M316 108h9v-6h7v-4h5v-6h6v-4h8v6h7v4h5v7h7v6h-13v-4h-6v-5h-7v6h-6v-4h-6v5h-16Zm84-12h19v-6h9v-4h6v5h8v6h7v6h-8v-3h-9v-5h-5v7h-5v4h-6v-7h-16Z"
     />
+    <g :transform="daylight ? 'translate(-35 8)' : undefined">
+      <path
+        :fill="daylight?.hills ?? '#629bd3'"
+        d="M70 154v-11h16v-7h11v-6h10v-7h12v-9h7v-5h7v-6h9v-7h6v-4h7v-7h5v-5h7v5h5v5h6v8h6v6h10v5h9v-4h6v-5h8v6h5v3h5v6h8v6h10v6h11v5h6v7h17v6h21v23H70Z"
+      />
+      <path
+        :fill="daylight?.snow ?? '#fffdf3'"
+        d="M105 128v-5h14v-9h7v-5h7v-6h9v-7h6v-4h7v-7h5v-5h7v5h5v5h6v8h6v6h10v5h8v-4h7v-5h8v6h5v3h5v6h8v6h6v5h-12v-5h-7v-4h-5v4h-5v-7h-8v2h-5v7h-6v-4h-4v-8h-6v-3h-6v-3h-4v6h-4v-8h-5v-5h-4v6h-5v7h-5v3h-4v-8h-6v7h-7v5h-7v-3h-6v8h-6v5Z"
+      />
+      <path
+        :fill="daylight?.shade ?? '#b0d7fa'"
+        d="M165 81h3v5h4v5h5v7h7v7h8v4h-10v-3h-7v-6h-4v-5h-3v-4h-3Zm-12 17h4v-7h4v7h-3v5h-3v4h-6v-4h4Zm55 15v-5h6v-4h3v3h4v5h-6v-2h-3v3ZM143 119h6v-5h5v8h-6v4h-5Zm40 0h4v5h4v4h-8Z"
+      />
+    </g>
     <path
-      fill="#629bd3"
-      d="M70 154v-11h16v-7h11v-6h10v-7h12v-9h7v-5h7v-6h9v-7h6v-4h7v-7h5v-5h7v5h5v5h6v8h6v6h10v5h9v-4h6v-5h8v6h5v3h5v6h8v6h10v6h11v5h6v7h17v6h21v23H70Z"
-    />
-    <path
-      fill="#fffdf3"
-      d="M105 128v-5h14v-9h7v-5h7v-6h9v-7h6v-4h7v-7h5v-5h7v5h5v5h6v8h6v6h10v5h8v-4h7v-5h8v6h5v3h5v6h8v6h6v5h-12v-5h-7v-4h-5v4h-5v-7h-8v2h-5v7h-6v-4h-4v-8h-6v-3h-6v-3h-4v6h-4v-8h-5v-5h-4v6h-5v7h-5v3h-4v-8h-6v7h-7v5h-7v-3h-6v8h-6v5Z"
-    />
-    <path
-      fill="#b0d7fa"
-      d="M165 81h3v5h4v5h5v7h7v7h8v4h-10v-3h-7v-6h-4v-5h-3v-4h-3Zm-12 17h4v-7h4v7h-3v5h-3v4h-6v-4h4Zm55 15v-5h6v-4h3v3h4v5h-6v-2h-3v3ZM143 119h6v-5h5v8h-6v4h-5Zm40 0h4v5h4v4h-8Z"
-    />
-    <path
-      fill="#498bbc"
+      :fill="daylight?.hills ?? '#498bbc'"
       d="M0 114h13v5h10v3h20v-4h11v6h7v-4h11v5h11v5h16v4h11v-3h19v-5h8v5h19v-6h12v-6h7v7h6v5h6v5h17v-6h12v-4h5v5h9v5h24v7h56v-11h22v-6h26v-5h17v-5h15v7h14v6h32v-8h17v-4h11v-5h20v6h12v4h13v5h13v53H0Z"
     />
     <path
-      fill="#d2f3ff"
+      :fill="daylight?.cloud ?? '#d2f3ff'"
       opacity=".75"
       d="M76 134h23v-3h11v2h26v3H76Zm92 3h31v2h-31Zm56-7h16v-3h14v3h23v2h-53Zm103-12h22v-2h14v2h25v2h-61Z"
     />
@@ -311,9 +437,12 @@ const flowers = layer()
       fill="#6fb23c"
       d="M0 154h23v6h28v5h22v6h23v4h33v5h18v3H0Zm305 25h34v-4h31v-6h23v-4h17v-7h28v5h34v5h40v17H305Z"
     />
-    <path fill="#72cee1" d="M0 179h235v7h-24v4h-9v8h-48v3H0Z" />
     <path
-      fill="#d5fdff"
+      :fill="daylight?.haze ?? '#72cee1'"
+      d="M0 179h235v7h-24v4h-9v8h-48v3H0Z"
+    />
+    <path
+      :fill="daylight?.sun ?? '#d5fdff'"
       d="M95 185h29v1H95Zm44 0h42v1h-42Zm24-3h33v1h-33Zm15 6h12v1h-12Zm-99 4h33v1H79Z"
     />
     <path
@@ -481,6 +610,66 @@ const flowers = layer()
         </g>
       </g>
     </g>
+    <!-- A picnic beside the lane, visible even in the portrait crop. -->
+    <g v-if="daylight" transform="translate(222 238)">
+      <path
+        fill="#18563c"
+        opacity=".8"
+        d="M4 3H62V8H66V12H71V17H76V20H68V22H-5V18H-11V14H-6V8H-2V5H4Z"
+      />
+      <path
+        fill="#a92e47"
+        d="M5 0H57V3H62V6H66V10H70V14H74V17H-10V14H-6V10H-3V7H0V4H3V2H5Z"
+      />
+      <path
+        fill="#ff7465"
+        d="M6 1H56V3H60V6H64V10H68V13H71V15H-7V13H-4V10H-1V7H2V4H5V2H6Z"
+      />
+      <path fill="#ffd7ad" d="M5 2H58V4H5ZM0 7H65V9H0ZM-4 12H69V14H-4Z" />
+      <path
+        fill="#fff3c9"
+        opacity=".75"
+        d="M9 1H13L5 15H0ZM19 1H23L18 15H14ZM29 1H33V15H29ZM38 1H42L47 15H43ZM49 1H53L62 15H57Z"
+      />
+      <!-- Wicker basket and a baguette -->
+      <path
+        fill="#833f3f"
+        d="M9-3H28V1H27V8H10V6H9ZM12-4V-9H14V-12H22V-10H24V-3H22V-9H20V-10H15V-8H14V-3Z"
+      />
+      <path
+        fill="#ffbd58"
+        d="M11 0H25V6H11ZM17-2V-5H19V-7H21V-9H23V-11H26V-13H29V-12H30V-9H28V-7H26V-4H24V-2Z"
+      />
+      <path
+        fill="#fff0a1"
+        d="M10-2H27V0H10ZM18-5H20V-4H18ZM22-9H24V-7H22ZM26-12H28V-10H26Z"
+      />
+      <path fill="#b66833" d="M12 2H25V3H12ZM14 0H15V6H14ZM21 0H22V6H21Z" />
+      <path
+        fill="#fffae8"
+        d="M33 8H35V7H45V8H47V10H45V11H35V10H33ZM50-2H56V4H50Z"
+      />
+      <path fill="#f35148" d="M35 6H39V10H35ZM40 7H44V10H40Z" />
+      <path fill="#278355" d="M37 4H39V6H37ZM41 6H43V7H41Z" />
+      <path fill="#36465c" d="M48-8H56V-6H57V3H56V5H48V3H47V-6H48Z" />
+      <path fill="#f9faf1" d="M49-7H55V-5H49ZM49-3H55V3H49Z" />
+      <path fill="#1ca0a6" d="M49-3H55V0H49ZM51 1H54V3H51Z" />
+    </g>
+    <g v-if="daylight">
+      <rect width="512" height="174" y="114" :fill="'url(#' + id + 'shadow)'" />
+      <g :opacity="daylight.low">
+        <path
+          fill="#ffcb68"
+          d="M276 161h4v3h-4Zm0 4h4v3h-4Zm26 14h4v4h-4Zm11 0h4v4h-4Z"
+        />
+        <path fill="#fff2b1" d="M276 161h2v3h-2Zm26 18h2v4h-2Zm11 0h2v4h-2Z" />
+        <g class="smoke" fill="#ffedd9" opacity=".65">
+          <path
+            d="M304 154h3v2h-3zm2-6h5v3h-5zm4-6h8v3h-8zm6-6h4v-2h6v4h-10z"
+          />
+        </g>
+      </g>
+    </g>
     <rect width="512" height="288" :fill="'url(#' + id + 'edge)'" />
   </svg>
 </template>
@@ -537,6 +726,21 @@ const flowers = layer()
   }
   60% {
     transform: scaleX(1);
+  }
+}
+.smoke {
+  animation: smoke 9s steps(10) infinite;
+}
+@keyframes smoke {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  35% {
+    opacity: 0.65;
+  }
+  100% {
+    transform: translate(6px, -7px);
   }
 }
 .paused * {

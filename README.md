@@ -6,7 +6,7 @@ Vue 3、TypeScript 和 Vite 构建的像素风个人桌面。所有应用都在�
 
 - 想随便逛逛，先去[抽一张车票](https://githubypf.github.io/#/app/treasure/tickets)。选放松、探索或创作，点右边的票根看看邻座是谁。每五张有一张彩虹特别票。
 - 在[旅行足迹](https://githubypf.github.io/#/app/treasure/records)看猫狗亲密度和各项收集进度，点击一项就能接着玩。
-- 右键桌面或打开设置，进入[风景时钟](https://githubypf.github.io/#/app/scenery)。点伙伴和它聊天，按 Esc 或点右上角退出。选择「跟随昼夜」并点「设为壁纸」，本地时间每天 6 点换成风车花田，18 点换成星夜海湾。
+- 右键桌面或打开设置，进入[风景时钟](https://githubypf.github.io/#/app/scenery)。时钟记住上次选择的风景，点「设为壁纸」可同步到桌面。选「花田」或「海湾」固定风景，选「昼夜」让天色随本地时间变化，每天 06:00 切换到花田，18:00 切换到海湾。左上角显示当前模式和下次切换时间。点伙伴和它聊天，按 Esc 或点右上角退出。
 
 ## 桌面操作
 

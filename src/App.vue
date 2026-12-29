@@ -38,7 +38,7 @@ import Launcher from './Launcher.vue'
 import Dock from './Dock.vue'
 import { closeApp, desk } from './desktop'
 import { picture } from './wallpaper'
-import { landscape, clockOpen } from './scenery'
+import { landscape, clockOpen, sceneProgress } from './scenery'
 import { launchPath } from './navigation'
 import { pinnedDate } from './dates/state'
 import { visitors } from './games/flowers/garden'
@@ -52,6 +52,7 @@ const LandscapeClock = defineAsyncComponent(() => import('./scenery/Clock.vue'))
 const visible = ref(!document.hidden)
 function visibility() {
   visible.value = !document.hidden
+  if (visible.value) now.value = new Date()
 }
 const moving = computed(() => prefs.animation && visible.value)
 watch(popup, (p) => {
@@ -279,6 +280,7 @@ function drag(e: PointerEvent, id: string, size = false) {
       <component
         v-if="landscape"
         :is="landscape.art"
+        :progress="prefs.wall === 6 ? sceneProgress : undefined"
         aria-hidden="true"
         :moving="
           moving && !clockOpen && !(active && (mobile || windows[active]?.max))

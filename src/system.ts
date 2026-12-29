@@ -319,6 +319,7 @@ export const apps: Application[] = [
 ]
 export const initial = {
   wall: 0,
+  clockScene: 0,
   pet: true,
   petHints: true,
   strawHat: true,

@@ -2,7 +2,15 @@
 import { prefs, initial, localError } from '../system'
 import { picture, upload, removePicture } from '../wallpaper'
 import { desk, desktopError, resetLayout } from '../desktop'
-import { classic, landscapes, openScenery, Field, Bay } from '../scenery'
+import {
+  classic,
+  landscapes,
+  openScenery,
+  Field,
+  Bay,
+  nextScene,
+  landscape,
+} from '../scenery'
 import { Maximize } from 'lucide-vue-next'
 function resetAppearance() {
   const { text, petName, fish } = prefs
@@ -46,15 +54,16 @@ const options = {
       </button>
       <button :aria-pressed="prefs.wall === 6" @click="prefs.wall = 6">
         <i class="preview"
-          ><Field :moving="false" aria-hidden="true" /><Bay
+          ><Field :moving="false" :progress="0.12" aria-hidden="true" /><Bay
             class="evening"
             :moving="false"
+            :progress="0.2"
             aria-hidden="true" /></i
         >跟随昼夜
       </button>
     </div>
-    <small v-if="prefs.wall === 6" class="sun-hours"
-      >按本地时间，早 6 点切换花田，晚 6 点切换海湾。</small
+    <small v-if="prefs.wall === 6" role="status" class="sun-hours"
+      >当前为{{ landscape?.title }}，按本地时间 {{ nextScene }}。</small
     >
     <div class="upload">
       <label class="btn"

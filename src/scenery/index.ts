@@ -13,10 +13,21 @@ export const walls = [
   ...landscapes,
   { id: 6, title: '跟随昼夜' },
 ]
-export const night = computed(() => {
-  const hour = now.value.getHours()
-  return hour < 6 || hour >= 18
-})
+// Work in local wall time so a time zone change or a suspended tab catches up.
+const minute = computed(
+  () => now.value.getHours() * 60 + now.value.getMinutes(),
+)
+const sunrise = 6 * 60
+const halfDay = 12 * 60
+const night = computed(
+  () => minute.value < sunrise || minute.value >= sunrise + halfDay,
+)
+export const sceneProgress = computed(
+  () => ((minute.value + halfDay - sunrise) % halfDay) / halfDay,
+)
+export const nextScene = computed(() =>
+  night.value ? '06:00 换花田' : '18:00 换海湾',
+)
 export function byTime(id: number) {
   return id === 6 ? (night.value ? 5 : 4) : id
 }
