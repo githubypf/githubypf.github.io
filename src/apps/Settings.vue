@@ -2,20 +2,27 @@
 import { prefs, initial, localError } from '../system'
 import { picture, upload, removePicture } from '../wallpaper'
 import { desk, resetLayout } from '../desktop'
+import { classic, landscapes, openScenery, Field, Bay } from '../scenery'
+import { Maximize } from 'lucide-vue-next'
 const options = {
   pet: '桌面宠物',
   petHints: '桌宠互动与收菜提醒',
   clock: '桌面时钟',
   note: '桌面便签（电脑端）',
-  animation: '窗口和图标动效',
+  animation: '桌面和壁纸动效',
 }
 </script>
 <template>
   <div class="panel">
-    <h3>壁纸色调</h3>
-    <div class="row">
+    <div class="scene-title">
+      <h3>桌面壁纸</h3>
+      <button class="btn launch-clock" @click="openScenery">
+        <Maximize :size="15" />风景时钟
+      </button>
+    </div>
+    <div class="tiles">
       <button
-        v-for="(label, i) in ['夏日', '樱色', '暮蓝']"
+        v-for="(label, i) in classic"
         :key="i"
         :class="'wall' + i"
         :aria-pressed="prefs.wall === i"
@@ -23,7 +30,28 @@ const options = {
       >
         <i class="wallpaper"></i>{{ label }}
       </button>
+      <button
+        v-for="scene in landscapes"
+        :key="scene.id"
+        :aria-pressed="prefs.wall === scene.id"
+        @click="prefs.wall = scene.id"
+      >
+        <i class="preview"
+          ><component :is="scene.art" :moving="false" aria-hidden="true" /></i
+        >{{ scene.title }}
+      </button>
+      <button :aria-pressed="prefs.wall === 6" @click="prefs.wall = 6">
+        <i class="preview"
+          ><Field :moving="false" aria-hidden="true" /><Bay
+            class="evening"
+            :moving="false"
+            aria-hidden="true" /></i
+        >跟随昼夜
+      </button>
     </div>
+    <small v-if="prefs.wall === 6" class="sun-hours"
+      >按本地时间，早 6 点切换花田，晚 6 点切换海湾。</small
+    >
     <div class="upload">
       <label class="btn"
         >上传壁纸<input
@@ -74,19 +102,51 @@ const options = {
   margin: 0;
   cursor: pointer;
 }
-.row button {
-  flex: 1;
+.scene-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.scene-title h3 {
+  margin: 0;
+}
+.launch-clock {
+  font-size: 13px;
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 13px;
+}
+.tiles button {
+  min-width: 0;
   flex-direction: column;
   font-size: 13px;
   font-weight: bold;
 }
-i.wallpaper {
+.tiles i {
   z-index: 0;
-  position: static;
+  position: relative;
+  display: block;
+  overflow: hidden;
+  inset: auto;
   width: 100%;
-  aspect-ratio: 1.55;
+  aspect-ratio: 1.82;
   border: 2px solid transparent;
   border-radius: 8px;
+}
+.preview svg {
+  position: absolute;
+  inset: 0;
+}
+.evening {
+  clip-path: polygon(58% 0, 100% 0, 100% 100%, 42% 100%);
+}
+.sun-hours {
+  display: block;
+  margin-bottom: 10px;
 }
 [aria-pressed='true'] i {
   border-color: white;

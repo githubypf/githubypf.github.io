@@ -214,8 +214,8 @@ export const apps: Application[] = [
     title: '系统设置',
     icon: 'settings',
     dock: true,
-    width: 470,
-    height: 450,
+    width: 520,
+    height: 666,
     component: defineAsyncComponent(() => import('./apps/Settings.vue')),
   },
 ]

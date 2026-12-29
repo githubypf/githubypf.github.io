@@ -1,5 +1,12 @@
 <script setup lang="ts">
-import { computed, ref, watch, onMounted, onUnmounted } from 'vue'
+import {
+  computed,
+  ref,
+  watch,
+  onMounted,
+  onUnmounted,
+  defineAsyncComponent,
+} from 'vue'
 import {
   Search,
   Wifi,
@@ -33,12 +40,19 @@ import Stickies from './Stickies.vue'
 import Launcher from './Launcher.vue'
 import { appMenu, closeApp, dock, desk } from './desktop'
 import { picture } from './wallpaper'
+import { landscape, clockOpen, openScenery } from './scenery'
 import { popup, vContext, toast } from './context'
 import { followProgress, ripe, visitFlowers, visitGarden } from './adventure'
 import GiftNotice from './GiftNotice.vue'
 import { syncTrip, mailReady, goOut, places } from './outing/trip'
 import { focusBadge, timer as focusTimer } from './focus/timer'
 
+const LandscapeClock = defineAsyncComponent(() => import('./scenery/Clock.vue'))
+const visible = ref(!document.hidden)
+function visibility() {
+  visible.value = !document.hidden
+}
+const moving = computed(() => prefs.animation && visible.value)
 watch(popup, (p) => {
   if (p) menu.value = ''
 })
@@ -120,6 +134,8 @@ function keydown(e: KeyboardEvent) {
   }
 }
 function followLink() {
+  if (location.hash === '#/app/scenery') return openScenery()
+  clockOpen.value = false
   if (location.hash === '#/app/games/flowers') return visitFlowers()
   if (location.hash === '#/app/games/garden') return visitGarden()
   const task = activityLinks.find(
@@ -156,6 +172,7 @@ let timer: number
 const stopProgress = followProgress()
 resize()
 onMounted(() => {
+  document.addEventListener('visibilitychange', visibility)
   window.addEventListener('storage', syncTrip)
   followLink()
   window.addEventListener('hashchange', followLink)
@@ -168,6 +185,7 @@ onMounted(() => {
   document.addEventListener('fullscreenchange', sync)
 })
 onUnmounted(() => {
+  document.removeEventListener('visibilitychange', visibility)
   window.removeEventListener('storage', syncTrip)
   stopProgress()
   window.removeEventListener('hashchange', followLink)
@@ -225,7 +243,23 @@ function drag(e: PointerEvent, id: string, size = false) {
           ? { backgroundImage: 'url(' + picture + ')' }
           : {}
       "
-    ></div>
+    >
+      <component
+        v-if="landscape"
+        :is="landscape.art"
+        aria-hidden="true"
+        :moving="
+          moving && !clockOpen && !(active && (mobile || windows[active]?.max))
+        "
+      />
+    </div>
+    <LandscapeClock
+      v-if="clockOpen"
+      :time="displayTime"
+      :date="date"
+      :suffix="desk.twelve ? (now.getHours() < 12 ? 'AM' : 'PM') : ''"
+      :moving="moving"
+    />
     <DesktopArea @fullscreen="fullscreen" />
     <ContextMenu />
     <div v-if="snap" class="snap" :class="snap"></div>
@@ -308,7 +342,10 @@ function drag(e: PointerEvent, id: string, size = false) {
     </div>
     <Stickies />
     <GiftNotice />
-    <Pet v-if="prefs.pet" :desktop="!active && !menu && !popup && !switcher" />
+    <Pet
+      v-if="prefs.pet"
+      :desktop="!clockOpen && !active && !menu && !popup && !switcher"
+    />
     <div v-if="switcher" class="switcher" @pointerdown.self="choose()">
       <div>
         <button
@@ -358,7 +395,9 @@ function drag(e: PointerEvent, id: string, size = false) {
       <div class="content" :inert="mobile && active !== a.id">
         <component
           :is="a.component"
-          :active="active === a.id && !popup && !switcher && !menu"
+          :active="
+            active === a.id && !popup && !switcher && !menu && !clockOpen
+          "
         />
       </div>
       <div class="grip wide" @pointerdown="drag($event, a.id, true)"></div>

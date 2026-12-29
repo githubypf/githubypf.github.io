@@ -6,6 +6,7 @@ import { appMenu } from './desktop'
 import { vContext } from './context'
 import { goOut, type Place } from './outing/trip'
 import { visitFlowers, visitGarden } from './adventure'
+import { openScenery } from './scenery'
 
 const props = defineProps<{ search: boolean }>()
 const emit = defineEmits<{ close: [] }>()
@@ -59,7 +60,7 @@ const aliases: Record<string, string> = {
   cabin: '小猫 小狗 桌宠 装饰 养猫 养狗 橘子 豆包',
   wardrobe: '穿衣 搭配 换装 礼物 装扮 饰品 小猫 小狗 桌宠',
   birds: '拍照 摄影 找鸟',
-  settings: '偏好 壁纸 换背景',
+  settings: '偏好 壁纸 换背景 花田 海湾 昼夜',
 }
 const routes: Partial<Record<Place, string>> = {
   lake: '湖边钓鱼',
@@ -73,6 +74,13 @@ const routes: Partial<Record<Place, string>> = {
   album: '图鉴 合照',
 }
 const shortcuts: Item[] = [
+  {
+    id: 'scenery',
+    title: '风景时钟',
+    words: '动态壁纸 屏保 花田 海湾 休息',
+    icon: 'outing',
+    run: openScenery,
+  },
   ...activityLinks.map((link) => ({
     title: link.title,
     icon: link.app,

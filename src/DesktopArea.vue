@@ -18,6 +18,7 @@ import {
   type Folder,
 } from './desktop'
 import { vContext, toast, type Entry } from './context'
+import { openScenery, walls, shuffleWallpaper } from './scenery'
 import {
   RefreshCw,
   Eye,
@@ -26,7 +27,6 @@ import {
   FolderPlus,
   SquareTerminal,
   Image,
-  Palette,
   Maximize,
   Settings,
   Info,
@@ -35,6 +35,7 @@ import {
   Trash2,
   X,
   LayoutGrid,
+  Sunset,
 } from 'lucide-vue-next'
 const emit = defineEmits<{ fullscreen: [] }>()
 type Icon = Application | Folder
@@ -165,20 +166,19 @@ function desktopMenu(): Entry[] {
       line: true,
       icon: Image,
       children: [
-        ...['夏日', '樱色', '暮蓝'].map((label, i) => ({
-          label,
-          checked: prefs.wall === i,
-          action: () => (prefs.wall = i),
+        ...walls.map(({ id, title }) => ({
+          label: title,
+          checked: prefs.wall === id,
+          action: () => (prefs.wall = id),
         })),
         {
           label: '随机切换',
-          action: () =>
-            (prefs.wall = (prefs.wall + 1 + Math.floor(Math.random() * 2)) % 3),
+          action: shuffleWallpaper,
         },
         { label: '自定义图片…', action: () => openApp('settings') },
       ],
     },
-    { label: '个性化设置', icon: Palette, action: () => openApp('settings') },
+    { label: '风景时钟', icon: Sunset, action: openScenery },
   ]
   if (document.fullscreenEnabled)
     list.push({
