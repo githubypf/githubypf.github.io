@@ -5,7 +5,7 @@ import { apps, openApp, windows, activityLinks, openActivity } from './system'
 import { appMenu } from './desktop'
 import { vContext } from './context'
 import { goOut, type Place } from './outing/trip'
-import { visitGarden } from './adventure'
+import { visitFlowers, visitGarden } from './adventure'
 
 const props = defineProps<{ search: boolean }>()
 const emit = defineEmits<{ close: [] }>()
@@ -23,7 +23,15 @@ const categories = [
   },
   {
     title: '游戏和伙伴',
-    ids: ['outing', 'games', 'kitchen', 'aquarium', 'puzzle', 'treasure'],
+    ids: [
+      'outing',
+      'games',
+      'wardrobe',
+      'kitchen',
+      'aquarium',
+      'puzzle',
+      'treasure',
+    ],
   },
   { title: '日常工具', ids: ['tools', 'studio', 'note', 'music', 'focus'] },
 ]
@@ -49,6 +57,8 @@ const aliases: Record<string, string> = {
   note: '笔记 备忘录',
   games: '游戏 街机 找色 翻牌 贪吃蛇 地鼠 井字棋 星灯',
   cabin: '小猫 小狗 桌宠 装饰 养猫 养狗 橘子 豆包',
+  wardrobe: '穿衣 搭配 换装 礼物 装扮 饰品 小猫 小狗 桌宠',
+  birds: '拍照 摄影 找鸟',
   settings: '偏好 壁纸 换背景',
 }
 const routes: Partial<Record<Place, string>> = {
@@ -58,6 +68,7 @@ const routes: Partial<Record<Place, string>> = {
   skip: '打水漂',
   camp: '露营 烤棉花糖',
   mail: '旅行邮局 来信',
+  birds: '观鸟小径',
   cabin: '伙伴小屋',
   album: '图鉴 合照',
 }
@@ -70,6 +81,13 @@ const shortcuts: Item[] = [
     run: () => openActivity(link),
   })),
   { id: 'garden', title: '晴天菜园', icon: 'games', run: () => visitGarden() },
+  {
+    id: 'flowers',
+    title: '蝴蝶花圃',
+    words: '种花 养花 拍照',
+    icon: 'games',
+    run: visitFlowers,
+  },
   ...Object.entries(routes).map(([id, title]) => ({
     id,
     title,

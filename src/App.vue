@@ -34,7 +34,8 @@ import Launcher from './Launcher.vue'
 import { appMenu, closeApp, dock, desk } from './desktop'
 import { picture } from './wallpaper'
 import { popup, vContext, toast } from './context'
-import { followProgress, ripe } from './adventure'
+import { followProgress, ripe, visitFlowers, visitGarden } from './adventure'
+import GiftNotice from './GiftNotice.vue'
 import { syncTrip, mailReady, goOut, places } from './outing/trip'
 import { focusBadge, timer as focusTimer } from './focus/timer'
 
@@ -119,6 +120,8 @@ function keydown(e: KeyboardEvent) {
   }
 }
 function followLink() {
+  if (location.hash === '#/app/games/flowers') return visitFlowers()
+  if (location.hash === '#/app/games/garden') return visitGarden()
   const task = activityLinks.find(
     (link) => location.hash === '#/app/' + link.app + '/' + link.id,
   )
@@ -304,6 +307,7 @@ function drag(e: PointerEvent, id: string, size = false) {
       </button>
     </div>
     <Stickies />
+    <GiftNotice />
     <Pet v-if="prefs.pet" :desktop="!active && !menu && !popup && !switcher" />
     <div v-if="switcher" class="switcher" @pointerdown.self="choose()">
       <div>

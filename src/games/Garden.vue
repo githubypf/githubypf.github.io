@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import {
   Coins,
   Droplets,
+  Flower2,
   LockKeyhole,
   Plus,
   ShoppingBasket,
@@ -10,6 +11,13 @@ import {
 } from 'lucide-vue-next'
 import Meadow from './Meadow.vue'
 import Sprout from './Sprout.vue'
+import Nursery from './flowers/Nursery.vue'
+import {
+  butterflies,
+  butterflyCount,
+  nursery,
+  showFlowers,
+} from './flowers/garden'
 import { discover, reportGarden } from '../adventure'
 import {
   expansion,
@@ -32,6 +40,10 @@ const warning = ref('')
 const order = computed(() => orders[garden.value.ordersDone % orders.length])
 const ripe = computed(
   () => garden.value.plots.filter((p) => p && p.ready <= now.value).length,
+)
+const arrived = computed(
+  () =>
+    nursery.pots.filter((p) => p && !p.recorded && p.ready <= now.value).length,
 )
 const tiles = computed(() =>
   garden.value.plots.map((plot) => {
@@ -148,7 +160,19 @@ function expand() {
 }
 </script>
 <template>
-  <div class="garden">
+  <div class="garden-tabs">
+    <button :aria-pressed="!showFlowers" @click="showFlowers = false">
+      <Leaf :size="16" />我的菜地
+    </button>
+    <button :aria-pressed="showFlowers" @click="showFlowers = true">
+      <Flower2 :size="16" />蝴蝶花圃
+    </button>
+    <small v-if="showFlowers && ripe">{{ ripe }} 块可收菜</small>
+    <small v-else-if="arrived">{{ arrived }} 只来访</small>
+    <small v-else>图鉴 {{ butterflyCount }}/{{ butterflies.length }}</small>
+  </div>
+  <Nursery v-if="showFlowers" :active="active" :now="now" />
+  <div v-else class="garden">
     <div class="farm">
       <Meadow class="view" />
       <div class="field">
@@ -234,6 +258,45 @@ function expand() {
   </div>
 </template>
 <style scoped>
+.garden-tabs {
+  max-width: 860px;
+  margin: 0 auto 13px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #493528;
+}
+.garden-tabs button {
+  background: #fff8e6;
+  border: 1.5px solid #493528;
+  border-radius: 9px;
+  box-shadow: 0 2px #493528;
+  font-weight: bold;
+  padding: 6px 12px;
+  font-size: 14px;
+}
+.garden-tabs button[aria-pressed='true'] {
+  background: #d6f397;
+}
+.garden-tabs button + button[aria-pressed='true'] {
+  background: #ffd2d4;
+}
+.garden-tabs small {
+  margin-left: auto;
+  font-size: 12px;
+}
+@container (max-width:700px) {
+  .garden-tabs {
+    max-width: 510px;
+  }
+}
+@container (max-width:390px) {
+  .garden-tabs button {
+    font-size: 13px;
+    padding: 7px;
+    gap: 4px;
+  }
+}
 .garden {
   color: #39311f;
   max-width: 860px;

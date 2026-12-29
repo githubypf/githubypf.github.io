@@ -8,8 +8,9 @@ import {
   CircleDot,
   Palette,
   PaintRoller,
+  Shirt,
 } from 'lucide-vue-next'
-import { prefs, localError } from '../system'
+import { prefs, localError, openApp } from '../system'
 import {
   trip,
   buddyName,
@@ -166,6 +167,9 @@ function saveName() {
         </label>
         <button class="dress" @click="arranging = true">
           <PaintRoller :size="16" />布置小屋
+        </button>
+        <button class="dress attire" @click="openApp('wardrobe')">
+          <Shirt :size="16" />萌宠衣柜
         </button>
         <span
           class="bond"
@@ -360,6 +364,12 @@ form,
 }
 .dress:hover {
   background: #e2ffc5;
+}
+.dress.attire {
+  background: #ffd1d5;
+}
+.dress.attire:hover {
+  background: #ffe2e7;
 }
 .bio select,
 .bio input {

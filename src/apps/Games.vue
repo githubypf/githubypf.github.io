@@ -16,7 +16,7 @@ const worlds = [
   {
     app: 'outing',
     title: '山湖假日',
-    hint: '钓鱼、赶海、露营',
+    hint: '钓鱼、观鸟、露营',
     color: '#caefcd',
   },
   {
@@ -36,7 +36,7 @@ const worlds = [
 const games = [
   {
     title: '晴天菜园',
-    hint: '随手种菜，离线生长',
+    hint: '种菜、养花、拍蝴蝶',
     color: '#fff0b6',
     component: defineAsyncComponent(() => import('../games/Garden.vue')),
     art: 'garden',

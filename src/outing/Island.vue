@@ -2,6 +2,7 @@
 import { ref, watch, onMounted, onUnmounted } from 'vue'
 import { ArrowRight, BookOpen, MapPin, Mail, MailOpen } from 'lucide-vue-next'
 import { paintIsland, sites } from './island'
+import Feathers from './birds/Feathers.vue'
 import {
   place,
   buddyName,
@@ -63,6 +64,9 @@ watch([weather, () => props.active], paint, { flush: 'post' })
       <i class="lantern" aria-hidden="true"></i>
       <WeatherLayer :active="active" />
       <Buddy class="guide" />
+      <button class="birdpath" data-site="birds" @click="place = 'birds'">
+        <Feathers :i="4" />观鸟小径
+      </button>
       <button
         v-for="spot in sites"
         :key="spot.id"
@@ -191,6 +195,41 @@ canvas {
   transform: translate(-50%, -55%);
   z-index: 2;
   font-size: clamp(12px, 2.4cqw, 15px);
+}
+.world .birdpath {
+  z-index: 3;
+  left: 56%;
+  top: 51.5%;
+  width: auto;
+  height: auto;
+  min-height: 34px;
+  padding: 2px 9px 2px 4px;
+  border: 2px solid #293447;
+  border-radius: 9px;
+  background: #e6ffcb;
+  box-shadow: 0 2px #293447;
+  font-weight: bold;
+  gap: 4px;
+  white-space: nowrap;
+}
+.birdpath :deep(svg) {
+  width: 29px;
+  height: 25px;
+}
+.birdpath:is(:hover, :focus-visible) {
+  background: #ffe78d;
+}
+@container (max-width:620px) {
+  .world .birdpath {
+    left: 60%;
+    padding: 1px 5px;
+    gap: 1px;
+    min-height: 29px;
+  }
+  .birdpath :deep(svg) {
+    width: 20px;
+    height: 20px;
+  }
 }
 strong {
   position: absolute;

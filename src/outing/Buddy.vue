@@ -5,11 +5,14 @@ import StrawHat from '../StrawHat.vue'
 import { wearingHat } from '../adventure'
 import Puppy from './Puppy.vue'
 import { trip, type Species } from './trip'
+import { looks } from '../wardrobe/outfit'
+import Accessory from '../wardrobe/Accessory.vue'
 const props = defineProps<{
   species?: Species
   closed?: boolean
   dx?: number
   dy?: number
+  preview?: string[]
 }>()
 const dog = computed(() => (props.species ?? trip.buddy) === 'dog')
 </script>
@@ -26,6 +29,13 @@ const dog = computed(() => (props.species ?? trip.buddy) === 'dog')
       <StrawHat v-if="wearingHat" class="sun-hat" />
     </template>
     <PetPicture v-else :closed="closed" :dx="dx" :dy="dy" />
+    <Accessory
+      v-for="item in preview ?? looks[species ?? trip.buddy]"
+      :key="item"
+      :item="item"
+      class="worn"
+      :class="{ dog, hatted: wearingHat }"
+    />
   </span>
 </template>
 <style scoped>

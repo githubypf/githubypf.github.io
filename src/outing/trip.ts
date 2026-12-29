@@ -30,6 +30,7 @@ export const places = [
   'cabin',
   'album',
   'mail',
+  'birds',
 ] as const
 export type Place = (typeof places)[number]
 export const place = ref<Place>('map')

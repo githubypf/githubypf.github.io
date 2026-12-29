@@ -13,13 +13,12 @@ import { buddyName, bond } from '../outing/trip'
 import { visitGarden } from '../adventure'
 import Sprout from '../games/Sprout.vue'
 import { seeds, saveKey } from '../games/garden'
-import { menu, kitchenKey, restore, harvestCount } from './recipes'
+import { menu, kitchenKey, harvestCount } from './recipes'
+import { book, warning, save } from './store'
 import Stove from './Stove.vue'
 import Dish from './Dish.vue'
 const props = defineProps<{ active: boolean }>()
-const book = ref(restore(null))
 const harvest = ref(0)
-const warning = ref(false)
 const picked = ref<number[]>([])
 const showing = ref(false)
 const cooking = ref(false)
@@ -56,25 +55,10 @@ watch(
     clean(() => cancelAnimationFrame(frame))
   },
 )
-function read() {
-  try {
-    book.value = restore(localStorage.getItem(kitchenKey))
-  } catch {
-    warning.value = true
-  }
-}
-function save() {
-  try {
-    localStorage.setItem(kitchenKey, JSON.stringify(book.value))
-  } catch {
-    warning.value = true
-  }
-}
 function sync(e: StorageEvent) {
   if (!e.key || e.key === kitchenKey) {
     cooking.value = false
     showing.value = false
-    read()
   }
   if (!e.key || e.key === saveKey) harvest.value = harvestCount()
 }
@@ -89,7 +73,6 @@ watch(
   { immediate: true },
 )
 onMounted(() => {
-  read()
   window.addEventListener('storage', sync)
   document.addEventListener('visibilitychange', visibility)
 })

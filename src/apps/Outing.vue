@@ -39,6 +39,7 @@ import {
 defineProps<{ active: boolean }>()
 followSky()
 const Letters = defineAsyncComponent(() => import('../outing/Letters.vue'))
+const Birds = defineAsyncComponent(() => import('../outing/birds/Birds.vue'))
 const tabs = [
   { id: 'map', label: '地图', icon: Map, component: Island },
   { id: 'lake', label: '钓鱼', icon: Fish, component: Lake },
@@ -101,6 +102,11 @@ watch(place, (id) => {
       />
     </template>
     <Letters v-if="place === 'mail'" />
+    <Birds
+      v-if="visited.has('birds')"
+      v-show="place === 'birds'"
+      :active="active && place === 'birds'"
+    />
     <button
       v-if="
         place !== 'cabin' &&

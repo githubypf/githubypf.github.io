@@ -1,6 +1,7 @@
 import { computed, ref, shallowRef } from 'vue'
 import { currentGame, now, openApp, prefs, windows } from './system'
 import { load, saveKey, type Garden } from './games/garden'
+import { showFlowers } from './games/flowers/garden'
 import { toast } from './context'
 
 const key = 'ypf-treasure-v1'
@@ -76,6 +77,12 @@ export function followProgress() {
 }
 
 export function visitGarden() {
+  enterGarden(false)
+}
+export function visitFlowers() {
+  enterGarden(true)
+}
+function enterGarden(flowers: boolean) {
   if (
     windows.games &&
     currentGame.value &&
@@ -83,6 +90,7 @@ export function visitGarden() {
     !window.confirm('游戏中心还有一局游戏。退出这局，去晴天菜园吗？')
   )
     return
+  showFlowers.value = flowers
   currentGame.value = 'garden'
   openApp('games')
 }

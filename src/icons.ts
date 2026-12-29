@@ -14,6 +14,30 @@ function sprite(colors: string, pattern: string) {
   return paths.map((path, i) => [palette[i], path])
 }
 export const icons: Record<string, string[][]> = {
+  wardrobe: sprite(
+    '#ffd070 #f3954d #ff8ea7 #da4767 #ffeec9 #945032',
+    `
+....................
+.....KKKKKKKKKK.....
+...KKAEEEEEEEEAKK...
+..KAAKKKKKKKKKBAAK..
+..KBBBBBBBBBBBBBBK..
+..KAKKAAKAAKAAKKAK..
+..KAKEKKAKKAKKEKBK..
+..KAKKCCCKKCCCKKBK..
+..KAKCWCCDDCCWCKBK..
+..KAKCCCDDDCCCCKBK..
+..KAKDDDKCCKDDDKBK..
+..KAKEKKKAAKKKEKBK..
+..KAKEKKAKKAFKEKBK..
+..KAKAAAAKKAAAAKBK..
+..KAKKKKKKKKKKKKBK..
+..KAEEEEKKKKEEEEBK..
+..KBBBBBBBBBBBBBBK..
+...KKKKKKKKKKKKKK...
+....KFK......KFK....
+....KKK......KKK....`,
+  ),
   focus: sprite(
     '#ffd36e #fa7658 #c74a3f #92d56e #238252 #ffe4c5',
     `

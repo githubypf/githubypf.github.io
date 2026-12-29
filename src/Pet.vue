@@ -23,6 +23,7 @@ import {
   Mountain,
   Cookie,
   Carrot,
+  Shirt,
   ChevronRight,
   Fish,
   Heart,
@@ -171,6 +172,7 @@ function menu(): Entry[] {
       },
     },
     { label: '去伙伴小屋', icon: Heart, action: () => goOut('cabin') },
+    { label: '萌宠衣柜', icon: Shirt, action: () => openApp('wardrobe') },
     {
       label: '去山湖玩',
       icon: Mountain,
@@ -181,6 +183,7 @@ function menu(): Entry[] {
           action: () => goOut('mail'),
         },
         { label: '湖边钓鱼', action: () => goOut('lake') },
+        { label: '观鸟小径', action: () => goOut('birds') },
         { label: '山间远足', action: () => goOut('hike') },
         { label: '落日水漂', action: () => goOut('skip') },
         { label: '沙滩赶海', action: () => goOut('beach') },
