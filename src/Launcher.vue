@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, onMounted, watch, nextTick } from 'vue'
 import { Search, X } from 'lucide-vue-next'
-import { apps, openApp, windows } from './system'
+import { apps, openApp, windows, activityLinks, openActivity } from './system'
 import { appMenu } from './desktop'
 import { vContext } from './context'
 import { goOut, type Place } from './outing/trip'
@@ -9,7 +9,13 @@ import { visitGarden } from './adventure'
 
 const props = defineProps<{ search: boolean }>()
 const emit = defineEmits<{ close: [] }>()
-type Item = { id: string; icon: string; title: string; run?: () => void }
+type Item = {
+  id: string
+  icon: string
+  title: string
+  words?: string
+  run?: () => void
+}
 const categories = [
   {
     title: '个人空间',
@@ -19,7 +25,7 @@ const categories = [
     title: '游戏和伙伴',
     ids: ['outing', 'games', 'kitchen', 'aquarium', 'puzzle', 'treasure'],
   },
-  { title: '日常工具', ids: ['tools', 'studio', 'note', 'music'] },
+  { title: '日常工具', ids: ['tools', 'studio', 'note', 'music', 'focus'] },
 ]
 const other = apps.filter((a) => !categories.some((c) => c.ids.includes(a.id)))
 const groups = [
@@ -30,13 +36,14 @@ const groups = [
   { title: '更多', items: other },
 ]
 const aliases: Record<string, string> = {
+  focus: '学习 工作 番茄钟 时间 计时器 倒计时',
   journal: '日记 心情 记录',
   blog: '书架 博客 文章 阅读',
-  studio: '图片像素化 手绘 画板',
+  studio: '图片像素化',
   kitchen: '料理 做菜 菜谱 烹饪',
   aquarium: '鱼缸 喂鱼 养鱼',
   photos: '相册 照片',
-  tools: 'json base64 时间戳 字数 颜色 编码 转盘 对比 配色',
+  tools: 'json base64 时间戳 字数 颜色 编码',
   news: '热点 热榜 资讯',
   music: '听歌 播放器',
   note: '笔记 备忘录',
@@ -55,6 +62,13 @@ const routes: Partial<Record<Place, string>> = {
   album: '图鉴 合照',
 }
 const shortcuts: Item[] = [
+  ...activityLinks.map((link) => ({
+    title: link.title,
+    icon: link.app,
+    id: link.id,
+    words: link.words,
+    run: () => openActivity(link),
+  })),
   { id: 'garden', title: '晴天菜园', icon: 'games', run: () => visitGarden() },
   ...Object.entries(routes).map(([id, title]) => ({
     id,
@@ -75,7 +89,7 @@ const results = computed<Item[]>(() => {
   const q = query.value.trim().toLowerCase()
   if (!q) return apps
   const matches = (a: Item) =>
-    (a.title + ' ' + a.id + ' ' + (aliases[a.id] || ''))
+    (a.title + ' ' + a.id + ' ' + (a.words || aliases[a.id] || ''))
       .toLowerCase()
       .includes(q)
   return [...apps, ...shortcuts].filter(matches)

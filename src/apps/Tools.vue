@@ -1,5 +1,9 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, shallowRef, watch } from 'vue'
+import { toolRequest } from '../system'
+import Wheel from '../tools/Wheel.vue'
+import Compare from '../tools/Compare.vue'
+import Swatches from '../tools/Swatches.vue'
 import {
   Braces,
   Clock,
@@ -8,8 +12,35 @@ import {
   Text,
   Palette,
   ArrowLeft,
+  Dices,
+  FileDiff,
+  SwatchBook,
 } from 'lucide-vue-next'
 const tools = [
+  {
+    id: 'wheel',
+    name: '决定转盘',
+    hint: '帮你拿个主意',
+    icon: Dices,
+    color: '#ffdbb0',
+    component: Wheel,
+  },
+  {
+    id: 'compare',
+    name: '文本对比',
+    hint: '逐行查看增删',
+    icon: FileDiff,
+    color: '#c9f3dc',
+    component: Compare,
+  },
+  {
+    id: 'swatches',
+    name: '配色灵感',
+    hint: '生成配色 · 锁色',
+    icon: SwatchBook,
+    color: '#f3d9ff',
+    component: Swatches,
+  },
   {
     id: 'json',
     name: 'JSON 格式化',
@@ -53,7 +84,7 @@ const tools = [
     color: '#ffe3c3',
   },
 ]
-const tool = ref<(typeof tools)[number]>(),
+const tool = shallowRef<(typeof tools)[number]>(),
   source = ref(''),
   color = ref('#488aff'),
   mode = ref(false),
@@ -65,6 +96,16 @@ function select(t: (typeof tools)[number]) {
   copy.value = ''
   source.value = t.id === 'time' ? String(Date.now()) : ''
 }
+watch(
+  toolRequest,
+  (id) => {
+    const target = tools.find((t) => t.id === id)
+    if (!target) return
+    if (tool.value !== target) select(target)
+    toolRequest.value = ''
+  },
+  { immediate: true },
+)
 function convert() {
   const s = source.value
   if (id.value === 'color')
@@ -164,64 +205,83 @@ async function paste() {
         </button>
         / <b>{{ tool.name }}</b>
       </div>
-      <div class="row" v-if="['json', 'base', 'url'].includes(id!)">
-        <button class="btn" :class="{ primary: !mode }" @click="mode = false">
-          {{ id === 'json' ? '格式化' : '编码' }}
-        </button>
-        <button class="btn" :class="{ primary: mode }" @click="mode = true">
-          {{ id === 'json' ? '压缩' : '解码' }}
-        </button>
-      </div>
-      <input
-        v-if="id === 'color'"
-        type="color"
-        aria-label="选择颜色"
-        v-model="color"
-        style="height: 100px"
-      />
+      <component v-if="tool.component" :is="tool.component" />
       <template v-else>
+        <div class="row" v-if="['json', 'base', 'url'].includes(id!)">
+          <button class="btn" :class="{ primary: !mode }" @click="mode = false">
+            {{ id === 'json' ? '格式化' : '编码' }}
+          </button>
+          <button class="btn" :class="{ primary: mode }" @click="mode = true">
+            {{ id === 'json' ? '压缩' : '解码' }}
+          </button>
+        </div>
+        <input
+          v-if="id === 'color'"
+          type="color"
+          aria-label="选择颜色"
+          v-model="color"
+          style="height: 100px"
+        />
+        <template v-else>
+          <textarea
+            :rows="id === 'time' ? 2 : 5"
+            v-model="source"
+            :placeholder="
+              id === 'time'
+                ? '输入时间戳或日期，如 2026-01-01T12:00:00'
+                : '在这里输入或粘贴内容…'
+            "
+            spellcheck="false"
+          ></textarea>
+        </template>
+        <small v-if="id === 'json'"
+          >超长整数可能丢失精度，建议将数字 ID 写成字符串。</small
+        >
+        <div class="row" style="margin-top: 12px">
+          输出<span class="space"></span>
+          <button
+            v-if="id === 'time'"
+            class="btn"
+            @click="source = String(Date.now())"
+          >
+            现在
+          </button>
+          <button
+            class="btn primary"
+            :disabled="!output.value || output.error"
+            @click="paste"
+          >
+            {{ copy || '复制结果' }}
+          </button>
+        </div>
         <textarea
-          :rows="id === 'time' ? 2 : 5"
-          v-model="source"
-          :placeholder="
-            id === 'time'
-              ? '输入时间戳或日期，如 2026-01-01T12:00:00'
-              : '在这里输入或粘贴内容…'
-          "
-          spellcheck="false"
+          readonly
+          aria-label="输出内容"
+          :value="output.value"
+          rows="6"
+          :style="{ color: output.error ? '#bc3443' : '' }"
         ></textarea>
       </template>
-      <small v-if="id === 'json'"
-        >超长整数可能丢失精度，建议将数字 ID 写成字符串。</small
-      >
-      <div class="row" style="margin-top: 12px">
-        输出<span class="space"></span>
-        <button
-          v-if="id === 'time'"
-          class="btn"
-          @click="source = String(Date.now())"
-        >
-          现在
-        </button>
-        <button
-          class="btn primary"
-          :disabled="!output.value || output.error"
-          @click="paste"
-        >
-          {{ copy || '复制结果' }}
-        </button>
-      </div>
-      <textarea
-        readonly
-        aria-label="输出内容"
-        :value="output.value"
-        rows="6"
-        :style="{ color: output.error ? '#bc3443' : '' }"
-      ></textarea>
     </template>
   </div>
 </template>
 <style scoped>
+.tile {
+  min-height: 110px;
+  padding: 12px 16px;
+}
+@container (max-width:480px) {
+  .tile {
+    min-width: 0;
+    padding: 10px;
+  }
+  .tile b {
+    font-size: 15px;
+  }
+  .tile small {
+    font-size: 12px;
+  }
+}
 textarea {
   font:
     15px/1.6 Consolas,

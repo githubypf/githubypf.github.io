@@ -13,6 +13,24 @@ export interface Application {
 export const github = 'https://github.com/githubypf'
 export const now = ref(new Date())
 export const currentGame = ref('')
+export const activityLinks = [
+  { app: 'studio', id: 'draw', title: '像素手绘', words: '画板 画画' },
+  {
+    app: 'tools',
+    id: 'wheel',
+    title: '决定转盘',
+    words: '抽签 随机 选择 吃什么',
+  },
+  { app: 'tools', id: 'swatches', title: '配色灵感', words: '调色 颜色 色卡' },
+  { app: 'tools', id: 'compare', title: '文本对比', words: '差异 比较 diff' },
+] as const
+export const toolRequest = ref('')
+export const drawRequest = ref(false)
+export function openActivity(link: (typeof activityLinks)[number]) {
+  if (link.app === 'tools') toolRequest.value = link.id
+  else drawRequest.value = true
+  openApp(link.app)
+}
 export const newsTab = ref<'daily' | 'trending'>(
   location.hash === '#/app/trending' ? 'trending' : 'daily',
 )
@@ -148,6 +166,14 @@ export const apps: Application[] = [
     width: 568,
     height: 618,
     component: defineAsyncComponent(() => import('./apps/Treasure.vue')),
+  },
+  {
+    id: 'focus',
+    title: '专注小屋',
+    icon: 'focus',
+    width: 760,
+    height: 680,
+    component: defineAsyncComponent(() => import('./focus/Focus.vue')),
   },
   {
     id: 'journal',

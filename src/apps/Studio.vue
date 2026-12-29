@@ -1,9 +1,23 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, watch } from 'vue'
-import { ImagePlus, Download, Wallpaper } from 'lucide-vue-next'
+import { ImagePlus, Download, Wallpaper, Pencil, Image } from 'lucide-vue-next'
+import Draw from '../draw/Draw.vue'
+import { drawRequest } from '../system'
 import Pixelit from '../vendor/pixelit'
 import { setWallpaper } from '../wallpaper'
 import { toast } from '../context'
+defineProps<{ active: boolean }>()
+const drawing = ref(false)
+watch(
+  drawRequest,
+  (open) => {
+    if (open) {
+      drawing.value = true
+      drawRequest.value = false
+    }
+  },
+  { immediate: true },
+)
 const palettes = [
   { label: '原色', colors: [] },
   { label: '掌机绿', colors: ['142c2a', '33664c', '88ae54', 'deeb89'] },
@@ -165,9 +179,18 @@ onUnmounted(() => {
   <div
     class="studio"
     @dragover.prevent
-    @drop.prevent="load($event.dataTransfer?.files[0])"
+    @drop.prevent="!drawing && load($event.dataTransfer?.files[0])"
   >
-    <div class="tools">
+    <div class="modes" role="group" aria-label="工坊模式">
+      <button :aria-pressed="!drawing" @click="drawing = false">
+        <Image :size="17" />照片像素化
+      </button>
+      <button :aria-pressed="drawing" @click="drawing = true">
+        <Pencil :size="17" />像素手绘
+      </button>
+    </div>
+    <Draw v-show="drawing" :active="active && drawing" />
+    <div v-show="!drawing" class="tools">
       <label class="btn primary"
         ><ImagePlus :size="17" />选择图片<input
           type="file"
@@ -180,11 +203,11 @@ onUnmounted(() => {
         {{ compare ? '返回效果' : '查看原图' }}
       </button>
     </div>
-    <div class="stage">
+    <div v-show="!drawing" class="stage">
       <canvas ref="preview"></canvas
       ><small>{{ busy ? '处理中…' : dimensions }}</small>
     </div>
-    <label class="range"
+    <label v-show="!drawing" class="range"
       >像素大小<input
         aria-label="像素大小"
         v-model.number="size"
@@ -193,7 +216,7 @@ onUnmounted(() => {
         max="40"
       /><b>{{ size }} px</b></label
     >
-    <div class="palettes">
+    <div v-show="!drawing" class="palettes">
       <button
         v-for="(p, i) in palettes"
         :key="p.label"
@@ -211,7 +234,7 @@ onUnmounted(() => {
         {{ p.label }}
       </button>
     </div>
-    <div class="tools bottom">
+    <div v-show="!drawing" class="tools bottom">
       <small>仅在本机处理 · 长边最大 1920 px</small>
       <button class="btn" :disabled="busy || !ready" @click="save()">
         <Download :size="16" />下载 PNG
@@ -228,9 +251,30 @@ onUnmounted(() => {
 </template>
 <style scoped>
 .studio {
-  padding: 18px;
+  padding: 14px 18px;
   display: grid;
-  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.modes {
+  display: flex;
+  padding: 3px;
+  background: #e2eaf5;
+  border-radius: 10px;
+  gap: 3px;
+}
+.modes button {
+  height: 34px;
+  flex: 1;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-weight: bold;
+  font-size: 14px;
+}
+.modes button[aria-pressed='true'] {
+  background: #fff;
+  border-color: #9bb6d5;
+  box-shadow: 0 2px #b1c6df;
 }
 .tools,
 .range,
@@ -256,7 +300,7 @@ label.btn {
   position: relative;
   background: repeating-conic-gradient(#202e47 0 25%, #263551 0 50%) 0 0/20px
     20px;
-  height: clamp(170px, 40cqw, 310px);
+  height: clamp(170px, 37cqw, 290px);
   border: 2px solid #1c263b;
   border-radius: 12px;
   overflow: hidden;

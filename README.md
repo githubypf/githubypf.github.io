@@ -39,6 +39,12 @@ Vue 3、TypeScript 和 Vite 构建的像素风个人桌面。所有应用都在�
 - 点击桌面时钟下方的日期或便签里的日历按钮，打开[心情日历](https://githubypf.github.io/#/app/journal)。每天可以选一张贴纸，写 120 字的日记，也能补记或删除。记录仅保存在当前浏览器，没有上传或分享功能。
 - 应用菜单按用途分组。按 Ctrl + K 可以搜索应用及具体玩法，例如「赶海」「钓鱼」「旅行邮局」，用方向键选择后按回车打开。
 
+## 专注和创作
+
+- [专注小屋](https://githubypf.github.io/#/app/focus)可以设定任务、专注时长和休息时长，计时中点顶栏倒计时返回。10 秒试用不计入每日统计。
+- [像素手绘](https://githubypf.github.io/#/app/studio/draw)提供 16 × 16 和 32 × 32 画布、填色、取色、撤销和透明 PNG 下载。两种尺寸分别在浏览器中自动保存。
+- 工具箱新增[决定转盘](https://githubypf.github.io/#/app/tools/wheel)、[文本对比](https://githubypf.github.io/#/app/tools/compare)和[配色灵感](https://githubypf.github.io/#/app/tools/swatches)，也可以从桌面搜索直达。
+
 ## 游戏中心
 
 - [菜园厨房](https://githubypf.github.io/#/app/kitchen)有五种食材、十道菜谱。任选两种食材开火，指针进绿区时调火。送餐会给伙伴一块专属饼干，晴天菜园的累计收获可增加亲密度奖励，不扣菜园库存。

@@ -19,6 +19,8 @@ import {
   windows,
   focusApp,
   openApp,
+  activityLinks,
+  openActivity,
   prefs,
   resize,
   mobile,
@@ -34,6 +36,7 @@ import { picture } from './wallpaper'
 import { popup, vContext, toast } from './context'
 import { followProgress, ripe } from './adventure'
 import { syncTrip, mailReady, goOut, places } from './outing/trip'
+import { focusBadge, timer as focusTimer } from './focus/timer'
 
 watch(popup, (p) => {
   if (p) menu.value = ''
@@ -116,6 +119,10 @@ function keydown(e: KeyboardEvent) {
   }
 }
 function followLink() {
+  const task = activityLinks.find(
+    (link) => location.hash === '#/app/' + link.app + '/' + link.id,
+  )
+  if (task) return openActivity(task)
   const site = places.find((id) => location.hash === '#/app/outing/' + id)
   if (site) return goOut(site)
   if (location.hash === '#/app/news') newsTab.value = 'daily'
@@ -266,7 +273,16 @@ function drag(e: PointerEvent, id: string, size = false) {
         ><Wifi v-if="online" /><WifiOff v-else
       /></span>
       <BatteryFull class="wide battery" aria-hidden="true" />
-      <time>{{ time }}</time>
+      <button
+        v-if="focusBadge"
+        class="timer-badge"
+        :class="{ finished: focusTimer.status === 'finished' }"
+        title="回到专注小屋"
+        @click="launch('focus')"
+      >
+        <Pixel name="focus" />{{ focusBadge }}
+      </button>
+      <time v-if="!focusBadge || !mobile">{{ time }}</time>
     </header>
     <Launcher
       v-if="menu"
@@ -367,6 +383,40 @@ function drag(e: PointerEvent, id: string, size = false) {
 .bar .quest {
   position: relative;
   white-space: nowrap;
+}
+.bar .timer-badge {
+  margin: 0 6px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  background: #fff3ce;
+  color: #844124;
+  font-weight: bold;
+  white-space: nowrap;
+}
+.bar .timer-badge.finished {
+  background: #d6ffb1;
+  color: #26552a;
+}
+.timer-badge .pixel {
+  width: 22px;
+}
+@media (max-width: 425px) {
+  .bar .timer-badge {
+    font-size: 12px;
+    margin-inline: 2px;
+    padding-inline: 4px;
+  }
+}
+@media (max-width: 425px) {
+  .timer-badge .pixel {
+    display: none;
+  }
+}
+@media (max-width: 385px) {
+  .bar:has(.timer-badge) .brand {
+    font-size: 0;
+    gap: 0;
+  }
 }
 .bar .quest .pixel {
   width: 21px;
