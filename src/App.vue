@@ -32,7 +32,7 @@ import { appMenu, closeApp, dock, desk } from './desktop'
 import { picture } from './wallpaper'
 import { popup, vContext, toast } from './context'
 import { followProgress, ripe } from './adventure'
-import { syncTrip } from './outing/trip'
+import { syncTrip, mailReady, goOut, places } from './outing/trip'
 
 watch(popup, (p) => {
   if (p) menu.value = ''
@@ -124,6 +124,8 @@ function keydown(e: KeyboardEvent) {
   }
 }
 function followLink() {
+  const site = places.find((id) => location.hash === '#/app/outing/' + id)
+  if (site) return goOut(site)
   if (location.hash === '#/app/news') newsTab.value = 'daily'
   if (location.hash === '#/app/trending') {
     newsTab.value = 'trending'
@@ -235,13 +237,23 @@ function drag(e: PointerEvent, id: string, size = false) {
       <button
         v-if="mobile && prefs.petHints"
         class="quest"
-        @click="launch('treasure')"
+        @click="mailReady ? goOut('mail') : launch('treasure')"
         title="打开寻宝册"
         :aria-label="
-          ripe ? '打开寻宝册，' + ripe + ' 株菜可收获' : '打开寻宝册'
+          mailReady
+            ? '有新的旅行来信'
+            : ripe
+              ? '打开寻宝册，' + ripe + ' 株菜可收获'
+              : '打开寻宝册'
         "
       >
-        <Pixel name="treasure" /><span>寻宝</span><i v-if="ripe">{{ ripe }}</i>
+        <template v-if="mailReady"
+          ><Pixel name="letter" /><span>来信</span><i>1</i></template
+        >
+        <template v-else
+          ><Pixel name="treasure" /><span>寻宝</span
+          ><i v-if="ripe">{{ ripe }}</i></template
+        >
       </button>
       <span class="space"></span>
       <button v-if="opened.length" title="切换窗口 (Alt + `)" @click="cycle(1)">

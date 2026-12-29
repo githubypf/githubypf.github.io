@@ -1,5 +1,5 @@
 import { computed, reactive, ref } from 'vue'
-import { openApp, prefs } from '../system'
+import { now, openApp, prefs } from '../system'
 
 export const fish = [
   { name: '银条鱼', color: '#94cee6' },
@@ -20,8 +20,18 @@ export const badges = ['烤棉花糖', '星座图', '萤火灯']
 export const skies = ['auto', 'clear', 'rain', 'dusk', 'night', 'snow'] as const
 export type Sky = (typeof skies)[number]
 export type Species = 'cat' | 'dog'
-export type Place =
-  'map' | 'lake' | 'hike' | 'skip' | 'beach' | 'camp' | 'cabin' | 'album'
+export const places = [
+  'map',
+  'lake',
+  'hike',
+  'skip',
+  'beach',
+  'camp',
+  'cabin',
+  'album',
+  'mail',
+] as const
+export type Place = (typeof places)[number]
 export const place = ref<Place>('map')
 export function goOut(to: Place) {
   place.value = to
@@ -29,6 +39,15 @@ export function goOut(to: Place) {
 }
 
 const key = 'ypf-outing-v1'
+export const destinations = ['海上小火车', '枫叶温泉乡', '雪山极光']
+export const durations = [30, 60, 120]
+export const mailCount = destinations.length * 2
+export function sender(index: number): Species {
+  return index < destinations.length ? 'cat' : 'dog'
+}
+export function senderName(index: number) {
+  return sender(index) === 'cat' ? prefs.petName : trip.pupName
+}
 export const transient = ref(false)
 function count(v: unknown, fallback = 0) {
   return typeof v === 'number' && Number.isSafeInteger(v) && v >= 0
@@ -37,6 +56,11 @@ function count(v: unknown, fallback = 0) {
 }
 function decode(raw: string | null) {
   const d = JSON.parse(raw || '{}') ?? {}
+  const letters = Array.from({ length: mailCount }, (_, i) =>
+    count(d.letters?.[i]),
+  )
+  const slot = count(d.envelope?.slot, -1)
+  const due = count(d.envelope?.due)
   return {
     buddy: (d.buddy === 'dog' ? 'dog' : 'cat') as Species,
     pupName:
@@ -49,6 +73,11 @@ function decode(raw: string | null) {
     shells: shells.map((_, i) => count(d.shells?.[i])),
     badges: badges.map((_, i) => count(d.badges?.[i])),
     decor: [0, 1, 2, 3].map((i) => count(d.decor?.[i]) % 5),
+    letters,
+    envelope:
+      slot >= 0 && slot < mailCount && !letters[slot] && due > 0
+        ? { slot, due }
+        : null,
     sky: (skies.find((s) => s === d.sky) ?? 'auto') as Sky,
     cat: count(d.cat),
     dog: count(d.dog),
@@ -66,6 +95,40 @@ function read() {
   }
 }
 export const trip = reactive(read())
+export const secondsLeft = computed(() =>
+  trip.envelope
+    ? Math.max(0, Math.ceil((trip.envelope.due - now.value.getTime()) / 1000))
+    : 0,
+)
+export const mailReady = computed(
+  () => !!trip.envelope && secondsLeft.value === 0,
+)
+export function sendLetter(slot: number) {
+  if (
+    trip.envelope ||
+    !Number.isInteger(slot) ||
+    slot < 0 ||
+    slot >= mailCount ||
+    trip.letters[slot]
+  )
+    return
+  trip.envelope = {
+    slot,
+    due: Date.now() + 1000 * durations[slot % destinations.length],
+  }
+  save()
+}
+export function receiveLetter() {
+  if (!trip.envelope || !mailReady.value) return
+  const { slot, due } = trip.envelope
+  if (Date.now() < due || trip.letters[slot]) return
+  trip.letters[slot] = due
+  trip.envelope = null
+  trip[sender(slot)] += 3
+  trip.treats += 2
+  save()
+  return slot
+}
 export const collected = computed(() =>
   [trip.catches, trip.finds, trip.shells, trip.badges].reduce(
     (n, a) => n + a.filter(Boolean).length,

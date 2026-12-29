@@ -3,6 +3,7 @@ import { ref, onMounted, onUnmounted, computed } from 'vue'
 import Buddy from './outing/Buddy.vue'
 import {
   buddyName,
+  mailReady,
   isDog,
   goOut,
   bond,
@@ -72,7 +73,7 @@ const showInvite = computed(
     !mobile.value &&
     !message.value &&
     prefs.petHints &&
-    (ripe.value > 0 || !sleep.value),
+    (ripe.value > 0 || mailReady.value || !sleep.value),
 )
 function play() {
   if (moved) return
@@ -175,6 +176,10 @@ function menu(): Entry[] {
       icon: Mountain,
       children: [
         { label: '打开地图', action: () => goOut('map') },
+        {
+          label: mailReady.value ? '拆旅行来信' : '旅行邮局',
+          action: () => goOut('mail'),
+        },
         { label: '湖边钓鱼', action: () => goOut('lake') },
         { label: '山间远足', action: () => goOut('hike') },
         { label: '落日水漂', action: () => goOut('skip') },
@@ -305,10 +310,17 @@ onUnmounted(() => {
         'max(44px, calc(' + pos.top + ' - ' + (wearingHat ? 64 : 48) + 'px))',
     }"
     @click="
-      ripe ? visitGarden() : complete ? goOut('lake') : openApp('treasure')
+      mailReady
+        ? goOut('mail')
+        : ripe
+          ? visitGarden()
+          : complete
+            ? goOut('lake')
+            : openApp('treasure')
     "
   >
-    <template v-if="ripe"
+    <template v-if="mailReady"><Pixel name="letter" />来信啦</template>
+    <template v-else-if="ripe"
       ><Carrot :size="17" fill="#ffb461" />{{ ripe }} 株菜熟啦</template
     >
     <template v-else-if="complete"><Pixel name="outing" />去钓鱼吧</template>

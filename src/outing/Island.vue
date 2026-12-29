@@ -1,8 +1,16 @@
 <script setup lang="ts">
 import { ref, watch, onMounted, onUnmounted } from 'vue'
-import { ArrowRight, BookOpen, MapPin } from 'lucide-vue-next'
+import { ArrowRight, BookOpen, MapPin, Mail, MailOpen } from 'lucide-vue-next'
 import { paintIsland, sites } from './island'
-import { place, buddyName, collected, total } from './trip'
+import {
+  place,
+  buddyName,
+  collected,
+  total,
+  trip,
+  secondsLeft,
+  mailReady,
+} from './trip'
 import { weather } from './weather'
 import Buddy from './Buddy.vue'
 import SkyMenu from './SkyMenu.vue'
@@ -32,6 +40,20 @@ watch([weather, () => props.active], paint, { flush: 'post' })
     <div class="intro">
       <h2><MapPin :size="19" />山湖岛</h2>
       <span>点地图出发</span>
+      <button
+        class="mailbox"
+        :class="{ ready: mailReady }"
+        @click="place = 'mail'"
+      >
+        <MailOpen v-if="mailReady" :size="17" /><Mail v-else :size="17" />
+        {{
+          mailReady
+            ? '拆来信'
+            : trip.envelope
+              ? '来信 ' + secondsLeft + 's'
+              : '旅行邮局'
+        }}
+      </button>
       <SkyMenu />
     </div>
     <div class="world" :class="[weather, { paused: !active }]">
@@ -91,7 +113,38 @@ h2 {
 .intro {
   margin-bottom: 10px;
 }
-.intro label,
+.mailbox {
+  background: #ffdfca;
+  color: #84422d;
+  border: 1.5px solid currentColor;
+  font-size: 13px;
+  font-weight: bold;
+  padding: 6px 8px;
+  border-radius: 9px;
+  white-space: nowrap;
+}
+.mailbox:hover {
+  background: #ffcd9e;
+}
+.mailbox.ready {
+  background: #b73634;
+  color: white;
+}
+@container (max-width:470px) {
+  .intro span {
+    display: none;
+  }
+  .intro h2 {
+    font-size: 15px;
+  }
+  .intro {
+    gap: 5px;
+  }
+  .mailbox {
+    padding-inline: 6px;
+  }
+}
+.intro .mailbox,
 .summary button {
   margin-left: auto;
 }

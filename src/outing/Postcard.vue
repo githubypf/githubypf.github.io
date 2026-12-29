@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sprite, download } from './print'
 import { ref, shallowRef, watch } from 'vue'
 import { ArrowLeft, Download } from 'lucide-vue-next'
 import { prefs } from '../system'
@@ -18,19 +19,6 @@ const failed = ref(false)
 const caption = ref('')
 const greeting = '今天的晚霞，是橘子味的。'
 const date = new Date().toLocaleDateString('sv-SE').replaceAll('-', '.')
-
-// Serialize only our own vector sprites. Names and captions stay plain canvas text.
-async function sprite(el: SVGSVGElement) {
-  const copy = el.cloneNode(true) as SVGSVGElement
-  const box = el.viewBox.baseVal
-  copy.setAttribute('width', String(box.width * 4))
-  copy.setAttribute('height', String(box.height * 4))
-  const image = new Image()
-  const xml = new XMLSerializer().serializeToString(copy)
-  image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml)
-  await image.decode()
-  return image
-}
 
 watch(
   [art, () => trip.pupCoat],
@@ -136,10 +124,7 @@ watch(
   { flush: 'post' },
 )
 function save() {
-  const link = document.createElement('a')
-  link.download = '山湖假日-' + date + '.png'
-  link.href = photo.value!.toDataURL('image/png')
-  link.click()
+  if (photo.value) download(photo.value, '山湖假日-' + date)
 }
 </script>
 <template>

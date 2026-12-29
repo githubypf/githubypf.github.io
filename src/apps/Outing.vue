@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { ref, watch, defineAsyncComponent } from 'vue'
 import {
   Fish,
   Map,
@@ -30,6 +30,7 @@ import {
   affection,
   rank,
   isDog,
+  mailReady,
   chooseBuddy,
   transient,
   trip,
@@ -37,6 +38,7 @@ import {
 } from '../outing/trip'
 defineProps<{ active: boolean }>()
 followSky()
+const Letters = defineAsyncComponent(() => import('../outing/Letters.vue'))
 const tabs = [
   { id: 'map', label: '地图', icon: Map, component: Island },
   { id: 'lake', label: '钓鱼', icon: Fish, component: Lake },
@@ -62,6 +64,7 @@ watch(place, (id) => {
           v-for="tab in tabs"
           :key="tab.id"
           :data-to="tab.id"
+          :class="{ unread: tab.id === 'map' && mailReady }"
           :aria-pressed="place === tab.id"
           @click="place = tab.id"
         >
@@ -97,8 +100,14 @@ watch(place, (id) => {
         :active="active && place === tab.id"
       />
     </template>
+    <Letters v-if="place === 'mail'" />
     <button
-      v-if="place !== 'cabin' && place !== 'album' && place !== 'map'"
+      v-if="
+        place !== 'cabin' &&
+        place !== 'album' &&
+        place !== 'map' &&
+        place !== 'mail'
+      "
       class="homeward"
       @click="place = 'cabin'"
     >
@@ -161,6 +170,21 @@ nav button {
 nav button:hover,
 .switch-buddy:hover {
   background: #ffeeb7;
+}
+.unread {
+  position: relative;
+}
+.unread::after {
+  content: '';
+  position: absolute;
+  right: -4px;
+  top: -5px;
+  width: 9px;
+  height: 9px;
+  background: #ff5959;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #772b25;
 }
 nav button[aria-pressed='true'] {
   background: #92d8ff;
