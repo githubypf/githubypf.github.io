@@ -68,7 +68,10 @@ function apply() {
           class="model"
           :preview="trying ? tryOn(trip.buddy, choice) : undefined"
         />
-        <small>{{ trying ? '试戴中' : '当前装扮' }}</small>
+        <button v-if="trying" class="reset" @click="choice = ''">
+          <ScanEye :size="15" />看原样
+        </button>
+        <small v-else>当前装扮</small>
       </section>
       <div class="shelf">
         <button
@@ -91,9 +94,6 @@ function apply() {
             :stroke-width="3"
           />
           <LockKeyhole v-else-if="!r.unlocked" class="badge" :size="14" />
-        </button>
-        <button class="reset" :aria-pressed="!choice" @click="choice = ''">
-          <ScanEye :size="23" />看原样
         </button>
       </div>
     </div>
@@ -192,7 +192,7 @@ header b {
   pointer-events: none;
 }
 .mirror b,
-.mirror small,
+.mirror :is(small, .reset),
 .mirror .model {
   position: absolute;
   left: 50%;
@@ -205,7 +205,7 @@ header b {
   filter: drop-shadow(0 3px #6636434d);
 }
 .mirror b,
-.mirror small {
+.mirror :is(small, .reset) {
   width: max-content;
   max-width: 76%;
   text-overflow: ellipsis;
@@ -221,7 +221,7 @@ header b {
   top: 8%;
   font-size: clamp(12px, 2.4cqw, 16px);
 }
-.mirror small {
+.mirror :is(small, .reset) {
   bottom: 3%;
   font-size: 12px;
 }
@@ -260,8 +260,12 @@ header b {
   height: 43px;
   max-width: 61px;
 }
-.shelf .reset {
+.mirror .reset {
   background: #ffdf9a;
+  min-height: 28px;
+  white-space: nowrap;
+  padding-inline: 8px;
+  gap: 3px;
 }
 .shelf .badge {
   position: absolute;
@@ -299,21 +303,21 @@ header b {
     width: 98px;
   }
   .mirror b,
-  .mirror small {
+  .mirror :is(small, .reset) {
     top: 12px;
     left: 10px;
     transform: none;
     max-width: 28%;
     padding: 2px 6px;
   }
-  .mirror small {
+  .mirror :is(small, .reset) {
     left: auto;
     right: 10px;
     bottom: auto;
   }
   .shelf {
     width: 100%;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 4px;
     padding: 5px;
   }
@@ -326,15 +330,6 @@ header b {
   .shelf .badge {
     width: 11px;
     height: 11px;
-  }
-  .shelf .reset {
-    grid-column: 1/-1;
-    height: 32px;
-    flex-direction: row;
-  }
-  .shelf .reset svg:not(.badge) {
-    width: 18px;
-    height: 18px;
   }
   header button {
     font-size: 14px;

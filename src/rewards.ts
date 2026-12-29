@@ -6,6 +6,7 @@ import { timer } from './focus/timer'
 import { book } from './kitchen/store'
 import { birdCount } from './outing/birds/album'
 import { butterflyCount } from './games/flowers/garden'
+import { finished, visitFair } from './fair/ticket'
 
 // Derive unlocks from existing saves so returning players get their gifts too.
 export const rewards = computed(() => [
@@ -64,5 +65,12 @@ export const rewards = computed(() => [
     hint: '在旅行邮局拆开一封来信',
     unlocked: trip.letters.some(Boolean),
     go: () => goOut('mail'),
+  },
+  {
+    id: 'lantern',
+    name: '月兔灯',
+    hint: '集齐山湖夜市的三个印章',
+    unlocked: finished.value,
+    go: () => visitFair(),
   },
 ])

@@ -3,7 +3,7 @@ import type { Species } from '../outing/trip'
 
 const key = 'ypf-wardrobe-v1'
 const slots = [
-  ['post', 'bird'],
+  ['post', 'bird', 'lantern'],
   ['bow', 'scarf', 'fish', 'chef'],
   ['flower', 'star'],
 ]

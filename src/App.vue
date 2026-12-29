@@ -41,6 +41,7 @@ import Launcher from './Launcher.vue'
 import { appMenu, closeApp, dock, desk } from './desktop'
 import { picture } from './wallpaper'
 import { landscape, clockOpen, openScenery } from './scenery'
+import { stalls, visitFair } from './fair/ticket'
 import { popup, vContext, toast } from './context'
 import { followProgress, ripe, visitFlowers, visitGarden } from './adventure'
 import GiftNotice from './GiftNotice.vue'
@@ -136,6 +137,9 @@ function keydown(e: KeyboardEvent) {
 function followLink() {
   if (location.hash === '#/app/scenery') return openScenery()
   clockOpen.value = false
+  const stall = stalls.find((id) => location.hash === '#/app/fair/' + id)
+  if (stall) return visitFair(stall)
+  if (location.hash === '#/app/fair') return visitFair()
   if (location.hash === '#/app/games/flowers') return visitFlowers()
   if (location.hash === '#/app/games/garden') return visitGarden()
   const task = activityLinks.find(

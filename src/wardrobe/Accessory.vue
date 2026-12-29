@@ -9,6 +9,7 @@ const frames: Record<string, string> = {
   chef: '0 0 32 22',
   star: '0 0 22 22',
   post: '0 0 30 25',
+  lantern: '0 0 24 31',
 }
 </script>
 <template>
@@ -125,6 +126,20 @@ const frames: Record<string, string> = {
       />
       <path fill="#fff" d="M8 9h2v2H8Zm2-2h2v2h-2Z" />
     </g>
+    <g v-else-if="item === 'lantern'">
+      <path d="M7 1h3v2h4V1h4v8h3v3h2v9h-3v3h-5v4H9v-4H4v-3H1v-9h2V9h3V1Z" />
+      <path
+        fill="#f06443"
+        d="M7 9h11v2h2v3h1v6h-3v2H6v-2H3v-6h2v-3h2ZM11 26h2v4h-2Z"
+      />
+      <path fill="#ffb043" d="M7 10h10v2h2v7h-3v2H8v-2H5v-7h2ZM9 23h6v2H9Z" />
+      <path
+        fill="#fff5c3"
+        d="M7 3h2v2h2v5h2V5h2V3h2v7h-1v2h2v6h-2v2H8v-2H6v-6h2v-2H7Z"
+      />
+      <path d="M8 13h2v2H8Zm6 0h2v2h-2Z" />
+      <path fill="#ec5754" d="M11 16h2v2h-2Zm-4-1h2v2H7Zm8 0h2v2h-2Z" />
+    </g>
     <g v-else-if="item === 'post'">
       <path d="M1 1h6v3h4v2h4v3h13v2h2v12h-2v2H9v-2H7V11h2V9H5V6H1Z" />
       <path fill="#99512b" d="M2 2h4v3h4v2h4v2h-4V8H6V5H2Zm7 10h19v10H9Z" />
@@ -197,6 +212,16 @@ const frames: Record<string, string> = {
   width: 30%;
   left: 72%;
   top: 32%;
+}
+.worn.lantern {
+  width: 31%;
+  left: 67%;
+  top: 42%;
+  filter: drop-shadow(0 1px 5px #ffe699bb);
+}
+.worn.lantern.dog {
+  top: 36%;
+  left: 72%;
 }
 .worn.post {
   width: 43%;

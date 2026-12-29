@@ -7,6 +7,7 @@ import { vContext } from './context'
 import { goOut, type Place } from './outing/trip'
 import { visitFlowers, visitGarden } from './adventure'
 import { openScenery } from './scenery'
+import { visitFair } from './fair/ticket'
 
 const props = defineProps<{ search: boolean }>()
 const emit = defineEmits<{ close: [] }>()
@@ -27,6 +28,7 @@ const categories = [
     ids: [
       'outing',
       'games',
+      'fair',
       'wardrobe',
       'kitchen',
       'aquarium',
@@ -74,6 +76,27 @@ const routes: Partial<Record<Place, string>> = {
   album: '图鉴 合照',
 }
 const shortcuts: Item[] = [
+  {
+    id: 'scoop',
+    title: '捞金鱼',
+    words: '抓鱼 纸网',
+    icon: 'fair',
+    run: () => visitFair('scoop'),
+  },
+  {
+    id: 'ice',
+    title: '甜品摊',
+    words: '刨冰 甜点 冰淇淋',
+    icon: 'fair',
+    run: () => visitFair('ice'),
+  },
+  {
+    id: 'sky',
+    title: '湖上烟花',
+    words: '放烟花 烟火',
+    icon: 'fair',
+    run: () => visitFair('sky'),
+  },
   {
     id: 'scenery',
     title: '风景时钟',

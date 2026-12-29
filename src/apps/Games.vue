@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent } from 'vue'
 import { currentGame, openApp } from '../system'
+import { visitFair, stamps } from '../fair/ticket'
 import { ArrowLeft, ExternalLink, Gamepad2 } from 'lucide-vue-next'
 import Snake from './Snake.vue'
 import Pairs from './Pairs.vue'
@@ -99,9 +100,14 @@ const game = computed(() => games.find((g) => g.art === currentGame.value))
         <Gamepad2 :size="26" />
         <h2>游戏中心</h2>
         <span class="space"></span>
-        <small>{{ games.length + worlds.length }} 款游戏</small>
+        <small>{{ games.length + worlds.length + 1 }} 款游戏</small>
       </div>
       <div class="tiles">
+        <button class="festival" data-app="fair" @click="visitFair()">
+          <Pixel name="fair" /><b>山湖夜市</b>
+          <span>捞金鱼 · 做刨冰 · 放烟花</span>
+          <strong>集章 {{ stamps.length }}/3</strong>
+        </button>
         <button
           v-for="g in worlds"
           :key="g.app"
@@ -192,6 +198,49 @@ const game = computed(() => games.find((g) => g.art === currentGame.value))
 }
 .heading h2 {
   margin: 0;
+}
+.festival {
+  grid-column: 1 / -1;
+  border: 2px solid #22273a;
+  border-radius: 12px;
+  box-shadow: 0 3px #22273a;
+  color: #fff9db;
+  background: linear-gradient(105deg, #302a61, #484298 60%, #8a406b);
+  justify-content: flex-start;
+  padding: 6px 12px;
+  gap: 12px;
+  font-size: 15px;
+}
+.festival .pixel {
+  width: 32px;
+}
+.festival b {
+  color: #ffdf89;
+  font-size: 17px;
+}
+.festival strong {
+  margin-left: auto;
+  background: #ffdf89;
+  color: #60343a;
+  border-radius: 14px;
+  padding: 3px 11px;
+  font-size: 13px;
+}
+.festival:hover {
+  filter: brightness(1.13);
+}
+@container (max-width: 470px) {
+  .festival {
+    flex-wrap: wrap;
+    gap: 0 8px;
+  }
+  .festival span {
+    width: 100%;
+    order: 1;
+    text-align: left;
+    font-size: 13px;
+    padding: 2px 0 3px 40px;
+  }
 }
 .app-cover {
   width: 100%;

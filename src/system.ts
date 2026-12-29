@@ -136,6 +136,14 @@ export const apps: Application[] = [
     component: defineAsyncComponent(() => import('./apps/Outing.vue')),
   },
   {
+    id: 'fair',
+    title: '山湖夜市',
+    icon: 'fair',
+    width: 844,
+    height: 688,
+    component: defineAsyncComponent(() => import('./fair/Fair.vue')),
+  },
+  {
     id: 'wardrobe',
     title: '萌宠衣柜',
     icon: 'wardrobe',
